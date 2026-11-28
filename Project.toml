@@ -18,12 +18,12 @@ StructTypes = "856f2bd8-1eba-4b0a-8007-ebc267875bd4"
 UUIDs = "cf7118a7-6976-5b1a-9a39-7adc72f591a4"
 
 [sources]
-FiniteKernels = {path = "../FiniteKernels.jl"}
-BayesianNetworkFormats = {path = "../BayesianNetworkFormats.jl"}
+BayesianNetworkFormats = {url = "https://github.com/ecorecipes/BayesianNetworkFormats.jl"}
 # Test-only, and a cycle: BayesianNetworkInference depends on this package. It is used by
 # test/test_dynamic.jl to check variable elimination against the brute-force joint on an
 # unrolled horizon too large to enumerate. Accepted deliberately; see docs/adr/0006.
-BayesianNetworkInference = {path = "../BayesianNetworkInference.jl"}
+BayesianNetworkInference = {url = "https://github.com/ecorecipes/BayesianNetworkInference.jl"}
+FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
 
 [compat]
 ACSets = "0.2.29"
@@ -40,7 +40,7 @@ Random = "1"
 StructTypes = "1"
 Test = "1"
 UUIDs = "1"
-julia = "1.12"
+julia = "1.13"
 
 [extras]
 BayesianNetworkInference = "195c3fd5-7fa7-45ed-aaa0-a92a9a2fe9e5"

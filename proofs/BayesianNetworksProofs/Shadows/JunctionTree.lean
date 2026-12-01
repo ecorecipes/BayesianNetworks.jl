@@ -9,6 +9,8 @@ complete factor assignment (`hassign`) and variable coverage (`hvars`); the post
 needs nonnegative factors.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.JunctionTree
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet BayesianNetworksProofs.Junction

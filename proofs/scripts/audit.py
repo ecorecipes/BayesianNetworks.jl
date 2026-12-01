@@ -54,11 +54,15 @@ def scan_sources() -> None:
         if not (root / library).is_dir():
             raise ValueError(f"missing proof library: {root / library}")
         paths = [root / "Audit.lean", root / "Main.lean", root / f"{library}.lean"]
+        for extra in ("CheckRecords.lean", "CheckCertificate.lean"):
+            extra_path = root / extra
+            if extra_path.is_file():
+                paths.append(extra_path)
         paths += sorted((root / library).rglob("*.lean"))
         for path in paths:
             code = lean_code(path.read_text())
             forbidden = re.search(
-                r"\b(?:sorry|admit|axiom|unsafe|native_decide|implemented_by|extern|run_tac)\b"
+                r"\b(?:sorry|admit|axiom|unsafe|native_decide|aesop|implemented_by|extern|run_tac)\b"
                 r"|#eval|\bdecide\s+\+native\b|^\s*import\s+Mathlib\s*$", code, re.MULTILINE)
             if forbidden:
                 raise ValueError(f"forbidden source construct in {path}: {forbidden.group()}")

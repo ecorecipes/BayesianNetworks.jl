@@ -34,7 +34,8 @@ root = "Main"
 name = "check_records"
 root = "CheckRecords"
 
+# ShadowBench SA-PASS semantic-alignment shadow modules (`make shadows`).
 [[lean_lib]]
 name = "Shadows"
 srcDir = "."
-globs = ["BayesianNetworksProofs.Shadows.*"]
+globs = ["BayesianNetworksProofs.Shadows.+"]

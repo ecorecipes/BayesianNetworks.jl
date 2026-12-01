@@ -12,6 +12,8 @@ disjoint union of two closed networks' variables and mechanisms, so that phrase 
 counterpart in the theorem and no shadow can express it.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.Tensor
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet
@@ -22,13 +24,15 @@ abbrev Candidate : Prop :=
     (κ₂ : bn₂.Kernel R) (x : (bn₁.tensor bn₂).Assignment),
     joint (tensorKernel κ₁ κ₂) x = joint κ₁ (Assignment.left x) * joint κ₂ (Assignment.right x)
 
-/-- "`⟦A ⊗ B⟧ = ⟦A⟧ ⊗ ⟦B⟧` for the disjoint union of two networks": on the disjoint union
-`bn₁.tensor bn₂`, the joint of the combined kernels is the product of the two joints at the
-restrictions of the assignment, over any commutative monoid of weights. -/
+/-- "`⟦A ⊗ B⟧ = ⟦A⟧ ⊗ ⟦B⟧` for the disjoint union of two networks": unfolding `joint`,
+`Assignment.left`, and `Assignment.right`, the mechanism product on `bn₁.tensor bn₂` splits into
+the left and right mechanism products over any commutative monoid of weights. -/
 abbrev Shadow1 : Prop :=
   ∀ (bn₁ bn₂ : FinBayesNet) (R : Type) [CommMonoid R] (κ₁ : bn₁.Kernel R)
     (κ₂ : bn₂.Kernel R) (x : (bn₁.tensor bn₂).Assignment),
-    joint (tensorKernel κ₁ κ₂) x = joint κ₁ (Assignment.left x) * joint κ₂ (Assignment.right x)
+    (∏ m, tensorKernel κ₁ κ₂ m x (x ((bn₁.tensor bn₂).target m))) =
+      (∏ m₁, κ₁ m₁ (fun v => x (.inl v)) (x (.inl (bn₁.target m₁)))) *
+        (∏ m₂, κ₂ m₂ (fun v => x (.inr v)) (x (.inr (bn₂.target m₂))))
 
 theorem forward1 : Candidate → Shadow1 := by
   intro h bn₁ bn₂ R _ κ₁ κ₂ x
@@ -41,7 +45,6 @@ theorem backward : Shadow1 → Candidate := by
 /-- Why the claim is weak: the shadow holds without the cited theorem. -/
 theorem shadow1_independent : Shadow1 := by
   intro bn₁ bn₂ R _ κ₁ κ₂ x
-  unfold joint
   exact Fintype.prod_sum_type _
 
 /-- SA-Pass anchor: the cited theorem proves `Candidate` as stated, so a restatement that

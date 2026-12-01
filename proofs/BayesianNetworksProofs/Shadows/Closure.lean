@@ -6,6 +6,8 @@ import BayesianNetworksProofs.Finite.Open
 Claim `bn.closure`, from `composeNet_target_injective`.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.Closure
 
 open BayesianNetworksProofs BayesianNetworksProofs.OpenFinBayesNet

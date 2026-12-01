@@ -15,6 +15,8 @@ The candidate packages these as the structure `RoundsTo` with the named constant
 hypotheses: it quantifies over every rational.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.NearestBinary64
 
 open BayesianNetworksProofs.Binary64

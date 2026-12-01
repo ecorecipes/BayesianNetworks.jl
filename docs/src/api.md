@@ -70,6 +70,35 @@ variable_graph
 is_acyclic
 topological_order
 moral_graph
+ancestors
+descendants
+markov_blanket
+d_separated
+```
+
+## Causal identification and adjustment
+
+```@docs
+satisfies_backdoor
+find_backdoor_set
+backdoor_adjustment
+satisfies_frontdoor
+find_frontdoor_set
+frontdoor_adjustment
+```
+
+## Structural causal models and counterfactuals
+
+```@docs
+StructuralCausalModel
+exogenous_priors
+exogenous_parents
+structural_equations
+abduct
+counterfactual
+probability_of_necessity
+probability_of_sufficiency
+probability_of_necessity_and_sufficiency
 ```
 
 ## Validation
@@ -355,4 +384,5 @@ WiringDiagramError
 DynamicTemplateError
 HorizonError
 NotUnrolledError
+CausalIdentificationError
 ```

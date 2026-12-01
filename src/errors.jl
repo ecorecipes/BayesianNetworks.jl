@@ -811,3 +811,22 @@ function Base.showerror(io::IO, e::WiringDiagramError)
                  "): ",
                  e.message)
 end
+
+"""
+    CausalIdentificationError(criterion, treatment, outcome, message)
+
+A causal effect cannot be identified or computed by the requested criterion
+(`:backdoor`, `:frontdoor`, `:positivity` or `:scm`). `treatment` and `outcome` name the
+variables involved, and `message` explains why the criterion or positivity condition failed.
+"""
+struct CausalIdentificationError <: BayesNetError
+    criterion::Symbol
+    treatment::Vector{Symbol}
+    outcome::Vector{Symbol}
+    message::String
+end
+
+function Base.showerror(io::IO, e::CausalIdentificationError)
+    return print(io, "CausalIdentificationError (", e.criterion, ", ",
+                 join(e.treatment, ", "), " -> ", join(e.outcome, ", "), "): ", e.message)
+end

@@ -10,6 +10,8 @@ networks. The shadows therefore quantify over arbitrary kernels in any commutati
 both disjointness hypotheses.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.OpenSemantics
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet

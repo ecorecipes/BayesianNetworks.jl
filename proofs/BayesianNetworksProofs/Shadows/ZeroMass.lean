@@ -11,6 +11,8 @@ that converse, that a posterior is returned whenever the evidence has positive m
 prose must say it for the claim to align.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.ZeroMass
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet

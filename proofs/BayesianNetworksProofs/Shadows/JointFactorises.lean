@@ -10,6 +10,8 @@ joint *is* the product of the conditional probability tables, and that it is a d
 `independently_provable` in the registry.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.JointFactorises
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet
@@ -24,16 +26,22 @@ abbrev Shadow1 : Prop :=
   ∀ (bn : FinBayesNet) (κ : bn.Kernel ℝ) (x : bn.Assignment),
     joint κ x = ∏ m, κ m x (x (bn.target m))
 
-/-- "the model has a joint distribution": with every mechanism bound, the product normalises. -/
+/-- "the model has a joint distribution": with every mechanism bound, the chain-rule product normalises. -/
 abbrev Shadow2 : Prop :=
   ∀ (bn : FinBayesNet) (κ : bn.Kernel ℝ), bn.Closed → bn.TopoOrder →
-    (∀ m, Local κ m) → (∀ m, Normalised κ m) → ∑ x, joint κ x = 1
+    (∀ m, Local κ m) → (∀ m, Normalised κ m) → ∑ x, ∏ m, κ m x (x (bn.target m)) = 1
 
 theorem forward1 : Candidate → Shadow1 := fun _ _ _ _ => rfl
 
-theorem forward2 : Candidate → Shadow2 := id
+theorem forward2 : Candidate → Shadow2 := fun h bn κ hc ord hloc hnorm =>
+  h bn κ hc ord hloc hnorm
 
-theorem backward : Shadow1 → Shadow2 → Candidate := fun _ h2 => h2
+theorem backward : Shadow1 → Shadow2 → Candidate := by
+  intro h1 h2 bn κ hc ord hloc hnorm
+  calc
+    ∑ x, joint κ x = ∑ x, ∏ m, κ m x (x (bn.target m)) :=
+      Finset.sum_congr rfl fun x _ => h1 bn κ x
+    _ = 1 := h2 bn κ hc ord hloc hnorm
 
 /-- SA-Pass anchor: the cited theorem proves `Candidate` as stated, so a restatement that
 drifts from the proved theorem stops compiling. -/

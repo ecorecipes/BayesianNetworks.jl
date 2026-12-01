@@ -6,6 +6,8 @@ import BayesianNetworksProofs.Finite.VariableElimination
 Claim `bn.ve-order`, from `eliminateAll_joint` and `eliminateAll_order_independent`.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.VEOrder
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet

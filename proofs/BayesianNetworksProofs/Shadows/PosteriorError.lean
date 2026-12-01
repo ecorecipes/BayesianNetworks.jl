@@ -12,6 +12,8 @@ check leaves `2 * (card * ∑ m, ε m) / η ≤ 2 * (∑ m, ε m) / η` open. Th
 bound as proved.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.PosteriorError
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet BayesianNetworksProofs.Numerical
@@ -43,7 +45,7 @@ abbrev Shadow1 : Prop :=
   ∀ (bn : FinBayesNet) (κ κ' : bn.Kernel ℝ),
     (∀ m x a, 0 ≤ κ m x a ∧ κ m x a ≤ 1) → (∀ m x a, 0 ≤ κ' m x a ∧ κ' m x a ≤ 1) →
     ∀ (ε : bn.M → ℝ), (∀ m x a, |κ m x a - κ' m x a| ≤ ε m) →
-    ∀ (Q E : Finset bn.V) (observed : bn.Assignment) (η : ℝ), 0 < η →
+    ∀ (E : Finset bn.V) (observed : bn.Assignment) (η : ℝ), 0 < η →
     η ≤ mass (likelihoodWeight (joint κ) E observed) →
     (Fintype.card bn.Assignment : ℝ) * (∑ m, ε m) < η →
       0 < mass (likelihoodWeight (joint κ') E observed)
@@ -61,8 +63,8 @@ abbrev Shadow2 : Prop :=
         2 * ((Fintype.card bn.Assignment : ℝ) * ∑ m, ε m) / η
 
 theorem forward1 : Candidate → Shadow1 := by
-  intro h bn κ κ' hκ hκ' ε herr Q E observed η hη hfloor hsmall
-  exact (h bn κ κ' hκ hκ' ε herr Q E observed η hη hfloor hsmall).1
+  intro h bn κ κ' hκ hκ' ε herr E observed η hη hfloor hsmall
+  exact (h bn κ κ' hκ hκ' ε herr ∅ E observed η hη hfloor hsmall).1
 
 theorem forward2 : Candidate → Shadow2 := by
   intro h bn κ κ' hκ hκ' ε herr Q E observed η hη hfloor hsmall
@@ -70,7 +72,7 @@ theorem forward2 : Candidate → Shadow2 := by
 
 theorem backward : Shadow1 → Shadow2 → Candidate := by
   intro h1 h2 bn κ κ' hκ hκ' ε herr Q E observed η hη hfloor hsmall
-  exact ⟨h1 bn κ κ' hκ hκ' ε herr Q E observed η hη hfloor hsmall,
+  exact ⟨h1 bn κ κ' hκ hκ' ε herr E observed η hη hfloor hsmall,
     h2 bn κ κ' hκ hκ' ε herr Q E observed η hη hfloor hsmall⟩
 
 /-- SA-Pass anchor: the cited theorem proves `Candidate` as stated, so a restatement that

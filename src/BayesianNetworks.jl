@@ -91,7 +91,8 @@ export UnknownVariableError, UnknownMechanismError, CyclicBayesNetError,
        OpenCertificateError,
        ImpossibleEvidenceError, IndeterminatePosteriorError, ModelTooLargeError,
        UnsupportedNodeKindError,
-       WiringDiagramError, DynamicTemplateError, HorizonError, NotUnrolledError
+       WiringDiagramError, DynamicTemplateError, HorizonError, NotUnrolledError,
+       CausalIdentificationError
 # construction.jl
 export variable_id, mechanism_id, add_variable!, add_state!, add_mechanism!, add_input!,
        bayesnet
@@ -101,7 +102,15 @@ export variables, variable_names, variable_name, has_variable, state_ids, states
        target, input_ids, inputs, mechanism_of, has_mechanism, parents, children,
        exogenous, roots
 # graph.jl
-export variable_graph, is_acyclic, topological_order, moral_graph
+export variable_graph, is_acyclic, topological_order, moral_graph,
+       ancestors, descendants, markov_blanket, d_separated
+# causal.jl
+export satisfies_backdoor, find_backdoor_set, backdoor_adjustment,
+       satisfies_frontdoor, find_frontdoor_set, frontdoor_adjustment
+# scm.jl
+export StructuralCausalModel, exogenous_priors, exogenous_parents, structural_equations,
+       abduct, counterfactual, probability_of_necessity, probability_of_sufficiency,
+       probability_of_necessity_and_sufficiency
 # validation.jl
 export validate, validation_errors
 # canonicalize.jl
@@ -166,6 +175,8 @@ include("modelcard.jl")
 include("serialization.jl")
 include("exact_rounding.jl")  # exact dyadic arithmetic and correct rounding (ADR 0016)
 include("evaluation.jl")
+include("causal.jl")
+include("scm.jl")
 include("dynamic.jl")
 include("formats_bridge.jl")
 include("graphics.jl")

@@ -25,6 +25,8 @@ through `gamma`, `RelWithin` and `posteriorIndex`. The shadows spell all three o
 change to any of those definitions fails the checkers.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.PosteriorForwardError
 
 open BayesianNetworksProofs BayesianNetworksProofs.ErrorBounds BayesianNetworksProofs.FinBayesNet

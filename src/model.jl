@@ -230,8 +230,9 @@ for f in (:variables, :variable_names, :variable_name, :has_variable, :state_ids
           :states, :nstates, :space_ref, :mechanisms, :mechanism_names, :mechanism_name,
           :kernel_ref, :target, :input_ids, :inputs, :mechanism_of, :has_mechanism,
           :parents, :children, :exogenous, :roots, :variable_graph, :is_acyclic,
-          :topological_order, :moral_graph, :mechanism_record)
-    @eval $f(m::BayesModel, args...) = $f(m.syntax, args...)
+          :topological_order, :moral_graph, :ancestors, :descendants, :markov_blanket,
+          :d_separated, :mechanism_record)
+    @eval $f(m::BayesModel, args...; kw...) = $f(m.syntax, args...; kw...)
 end
 
 """

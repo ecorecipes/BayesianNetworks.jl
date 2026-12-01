@@ -10,6 +10,8 @@ a normalisation identity over a commutative semiring and says nothing about sign
 nonnegativity shadow was correctly unprovable. The prose has been narrowed to what is proved.)
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.JointDistribution
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet
@@ -19,29 +21,31 @@ abbrev Candidate : Prop :=
   ∀ (bn : FinBayesNet) (κ : bn.Kernel ℝ), bn.Closed → bn.TopoOrder →
     (∀ m, Local κ m) → (∀ m, Normalised κ m) → ∑ x, joint κ x = 1
 
-/-- Total mass one. -/
+/-- Total mass one, unfolding `joint` to the explicit product of local kernels. -/
 abbrev Shadow1 : Prop :=
   ∀ (bn : FinBayesNet) (κ : bn.Kernel ℝ), bn.Closed → bn.TopoOrder →
-    (∀ m, Local κ m) → (∀ m, Normalised κ m) → ∑ x, joint κ x = 1
+    (∀ m, Local κ m) → (∀ m, Normalised κ m) → ∑ x, ∏ m, κ m x (x (bn.target m)) = 1
 
-/-- The joint is not identically zero: a consequence of unit mass, not a restatement of it. -/
+/-- The joint product is not identically zero: a consequence of unit mass, not a restatement of it. -/
 abbrev Shadow2 : Prop :=
   ∀ (bn : FinBayesNet) (κ : bn.Kernel ℝ), bn.Closed → bn.TopoOrder →
-    (∀ m, Local κ m) → (∀ m, Normalised κ m) → ∃ x, joint κ x ≠ 0
+    (∀ m, Local κ m) → (∀ m, Normalised κ m) → ∃ x, (∏ m, κ m x (x (bn.target m))) ≠ 0
 
-theorem forward1 : Candidate → Shadow1 := id
+theorem forward1 : Candidate → Shadow1 := fun h bn κ hc ord hloc hnorm =>
+  h bn κ hc ord hloc hnorm
 
 theorem forward2 : Candidate → Shadow2 := by
   intro h bn κ hclosed ord hloc hnorm
   by_contra hcon
-  push_neg at hcon
+  have hall : ∀ x : bn.Assignment, (∏ m, κ m x (x (bn.target m))) = 0 := fun x =>
+    Classical.byContradiction fun hne => hcon ⟨x, hne⟩
   have hsum := h bn κ hclosed ord hloc hnorm
-  rw [Finset.sum_congr rfl (fun x _ => hcon x)] at hsum
+  unfold joint at hsum
+  rw [Finset.sum_congr rfl (fun x _ => hall x)] at hsum
   simp at hsum
 
-theorem backward : Shadow1 → Shadow2 → Candidate := by
-  intro h1 _
-  exact h1
+theorem backward : Shadow1 → Shadow2 → Candidate := fun h1 _ bn κ hc ord hloc hnorm =>
+  h1 bn κ hc ord hloc hnorm
 
 /-- SA-Pass anchor: the cited theorem proves `Candidate` as stated, so a restatement that
 drifts from the proved theorem stops compiling. -/

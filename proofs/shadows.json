@@ -1,0 +1,97 @@
+{
+  "schema": "shadowbench-sa-pass/1",
+  "reference": "https://arxiv.org/html/2608.29270v1",
+  "library": "BayesianNetworksProofs",
+  "claims": [
+    {
+      "id": "bn.joint-distribution",
+      "module": "JointDistribution",
+      "shadows": 2,
+      "informal_claim": "For a closed, topologically ordered finite Bayesian network with local normalised kernels over R, the product of conditional probability tables sums to one and is not identically zero."
+    },
+    {
+      "id": "bn.joint-factorises",
+      "module": "JointFactorises",
+      "shadows": 2,
+      "informal_claim": "The joint weight equals the chain-rule product of the conditional probability tables, and under closedness, topological order, locality, and normalisation that product sums to one."
+    },
+    {
+      "id": "bn.intervention",
+      "module": "TruncatedFactorisation",
+      "shadows": 2,
+      "informal_claim": "Hard intervention on a mechanism replaces its conditional probability table by a point mass at the intervened state while leaving every other mechanism factor untouched, giving the truncated factorisation."
+    },
+    {
+      "id": "bn.tensor",
+      "module": "Tensor",
+      "shadows": 1,
+      "informal_claim": "For the disjoint union (tensor) of two finite Bayesian networks over any commutative monoid, the composite joint factorises as the product of the two marginal joints."
+    },
+    {
+      "id": "bn.closure",
+      "module": "Closure",
+      "shadows": 3,
+      "informal_claim": "Under the typed-interface rule for composable open finite Bayesian networks, pushout composition preserves injectivity of mechanism targets: neither side collides internally and the two mechanism families never target the same composite variable."
+    },
+    {
+      "id": "bn.open-semantics",
+      "module": "OpenSemantics",
+      "shadows": 2,
+      "informal_claim": "For composable open networks with disjoint input and output sets on each side, the own-variable composite semantics equals the product of the two own open semantics summed over the glued interface, without locality, normalisation, or match surjectivity."
+    },
+    {
+      "id": "bn.passthrough",
+      "module": "PassThrough",
+      "shadows": 1,
+      "informal_claim": "With arbitrary pass-through interfaces and no extra hypotheses, composite own-variable open semantics equals the product of the two open semantics summed only over the glued variables hidden by the composite."
+    },
+    {
+      "id": "bn.ve-order",
+      "module": "VEOrder",
+      "shadows": 2,
+      "informal_claim": "Variable elimination over compiled local mechanisms matches the joint marginal for any duplicate-free elimination list, and eliminating the same variable set in any two duplicate-free orders yields the same factor product."
+    },
+    {
+      "id": "bn.zero-mass",
+      "module": "ZeroMass",
+      "shadows": 3,
+      "informal_claim": "Exact conditioning rejects impossible evidence (even for empty or observed queries) and returns a normalised posterior if and only if some assignment agreeing with the evidence has strictly positive mass."
+    },
+    {
+      "id": "bn.junction-tree",
+      "module": "JunctionTree",
+      "shadows": 2,
+      "informal_claim": "Cached Shafer-Shenoy calibration on a running-intersection junction tree yields clique beliefs agreeing with variable elimination and query posteriors agreeing with the exhaustive joint posterior."
+    },
+    {
+      "id": "bn.dsep",
+      "module": "DSeparation",
+      "shadows": 1,
+      "informal_claim": "For a closed, topologically ordered network with local normalised kernels, absence of paths in the cut moralised ancestral graph implies the conditional-independence event identity."
+    },
+    {
+      "id": "bn.posterior-error",
+      "module": "PosteriorError",
+      "shadows": 2,
+      "informal_claim": "Given an explicit evidence-mass floor eta and bounded per-mechanism kernel perturbations small enough relative to eta, the perturbed evidence mass stays positive and the query posterior L1 error is bounded by 2 * card(Assignment) * sum(eps) / eta."
+    },
+    {
+      "id": "bn.nearest-binary64",
+      "module": "NearestBinary64",
+      "shadows": 7,
+      "informal_claim": "For every rational q, nearestBinary64 produces a 64-bit IEEE 754 binary64 word that overflows to signed infinity exactly when |q| >= 2^1024 - 2^970 and otherwise returns a finite word with the sign of q (including zero) achieving round-to-nearest-ties-to-even."
+    },
+    {
+      "id": "bn.posterior-forward-error",
+      "module": "PosteriorForwardError",
+      "shadows": 2,
+      "informal_claim": "Under the standard rounding model with unit roundoff u >= 0 and gamma(K) < 1, variable elimination produces an evidence mass within relative error gamma(K - 1) and query posterior entries within relative error (1 + gamma(K)) / (1 - gamma(K)) - 1."
+    },
+    {
+      "id": "bn.json-decoder",
+      "module": "JsonDecoder",
+      "shadows": 5,
+      "informal_claim": "The ACSets JSON decoder succeeds with raw network tables exactly when the bayesnet-acset envelope and all table row counts and one-based hom/position columns match, and decoding encoded tables recovers them exactly."
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-.PHONY: build cache audit roadmap emit-schema check-schema mdgen html pdf docs clean
+.PHONY: build cache audit shadows roadmap emit-schema check-schema mdgen html pdf docs clean
 
 LIB := BayesianNetworksProofs
 TITLE := Formal Verification of BayesianNetworks.jl
@@ -12,9 +12,17 @@ cache:
 build:
 	lake build --wfail
 
-# Print the axioms used by every main theorem (only propext/Quot.sound/Classical.choice expected)
+# Reject missing audit results, nonstandard axioms and source proof escape hatches
 audit:
-	python3 scripts/audit.py
+	@mkdir -p .lake
+	@lake env lean Audit.lean > .lake/audit.log 2>&1 || { cat .lake/audit.log; exit 1; }
+	@cat .lake/audit.log
+	python3 scripts/audit.py .lake/audit.log
+
+# Build all ShadowBench SA-PASS shadow modules and verify Forward/Backward/Anchor + axioms
+shadows:
+	lake build Shadows --wfail
+	python3 scripts/check_shadows.py
 
 # Build the remaining-work module; currently contains no unproved declarations
 roadmap:

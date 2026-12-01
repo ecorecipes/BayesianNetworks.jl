@@ -14,6 +14,8 @@ longer meant that would fail the checkers. Neither states any hypothesis: arbitr
 matches, commutative semirings and kernels.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.PassThrough
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet

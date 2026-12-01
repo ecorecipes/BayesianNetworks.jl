@@ -7,6 +7,8 @@ import Mathlib.Data.Real.Basic
 Claim `bn.intervention`, from `joint_intervene`.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.TruncatedFactorisation
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet

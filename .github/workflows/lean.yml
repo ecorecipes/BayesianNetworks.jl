@@ -37,6 +37,9 @@ jobs:
         run: |
           python3 scripts/audit.py --self-test
           make audit
+      - name: SA-PASS semantic alignment shadows
+        working-directory: proofs
+        run: make shadows
       - name: Committed schema JSON matches the Lean schema terms
         working-directory: proofs
         run: lake exe emit_schema --check

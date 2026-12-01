@@ -11,6 +11,8 @@ and normalisation is a hypothesis of the identity itself, not only of its probab
 reading. The shadow below keeps them; the prose must state them for the claim to align.
 -/
 
+set_option autoImplicit false
+
 namespace BayesianNetworksProofs.Shadows.DSeparation
 
 open BayesianNetworksProofs BayesianNetworksProofs.FinBayesNet

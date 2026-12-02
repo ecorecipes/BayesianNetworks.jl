@@ -51,7 +51,7 @@ abstract type BayesNetError <: Exception end
 # Fields are compared with `isequal`, as `hash` below hashes them, so that `a == b` implies
 # `hash(a) == hash(b)`: `==` on the fields would make an error with a `NaN` field unequal to
 # itself, and one with a `-0.0` field equal to one with `0.0` but hashed differently.
-function Base.:(==)(a::T, b::T) where {T<:BayesNetError}
+function Base.:(==)(a::T, b::T) where {T <: BayesNetError}
     return all(_isequal_field(getfield(a, f), getfield(b, f)) for f in fieldnames(T))
 end
 
@@ -123,9 +123,11 @@ julia> try
 true
 ```
 """
-const AnyBayesNetError = Union{BayesNetError,FiniteKernelsError,BayesianNetworkFormatsError,
-                               Graphviz.UnavailableGraphvizError,
-                               Graphviz.UnknownLayoutProgramError}
+const AnyBayesNetError = Union{
+    BayesNetError, FiniteKernelsError, BayesianNetworkFormatsError,
+    Graphviz.UnavailableGraphvizError,
+    Graphviz.UnknownLayoutProgramError,
+}
 
 """
     UnknownVariableError(name)
@@ -303,11 +305,13 @@ struct InterfaceError <: BayesNetError
     ids::Vector{Int}
 end
 
-const INTERFACE_RULES = ("every input-foot variable has no mechanism in the apex",
-                         "the input leg is injective on Variable",
-                         "every mechanism-free apex variable is an input",
-                         "the derived variable graph is acyclic",
-                         "the legs are natural and preserve names, references, states and positions")
+const INTERFACE_RULES = (
+    "every input-foot variable has no mechanism in the apex",
+    "the input leg is injective on Variable",
+    "every mechanism-free apex variable is an input",
+    "the derived variable graph is acyclic",
+    "the legs are natural and preserve names, references, states and positions",
+)
 
 """
     InterfaceMismatchError(what, position, left, right, context)
@@ -339,8 +343,10 @@ struct EmptyStateSpaceError <: BayesNetError
 end
 
 function Base.showerror(io::IO, e::EmptyStateSpaceError)
-    return print(io, "EmptyStateSpaceError: variable :", e.variable, " (part ", e.id,
-                 ") has no states; a finite probability variable must have at least one")
+    return print(
+        io, "EmptyStateSpaceError: variable :", e.variable, " (part ", e.id,
+        ") has no states; a finite probability variable must have at least one"
+    )
 end
 
 """
@@ -394,58 +400,78 @@ function Base.showerror(io::IO, e::UnknownMechanismError)
 end
 
 function Base.showerror(io::IO, e::CyclicBayesNetError)
-    return print(io, "CyclicBayesNetError: the variable graph is not acyclic; variables ",
-                 "involved in or downstream of a cycle: ", join(e.variables, ", "),
-                 " (ids ", join(e.ids, ", "), ")")
+    return print(
+        io, "CyclicBayesNetError: the variable graph is not acyclic; variables ",
+        "involved in or downstream of a cycle: ", join(e.variables, ", "),
+        " (ids ", join(e.ids, ", "), ")"
+    )
 end
 
 function Base.showerror(io::IO, e::MissingMechanismError)
-    return print(io, "MissingMechanismError: variable :", e.variable, " (id ", e.id,
-                 ") has no generating mechanism")
+    return print(
+        io, "MissingMechanismError: variable :", e.variable, " (id ", e.id,
+        ") has no generating mechanism"
+    )
 end
 
 function Base.showerror(io::IO, e::DuplicateGeneratorError)
-    return print(io, "DuplicateGeneratorError: variable :", e.variable, " (id ", e.id,
-                 ") is the target of ", length(e.mechanisms), " mechanisms (ids ",
-                 join(e.mechanisms, ", "), ")")
+    return print(
+        io, "DuplicateGeneratorError: variable :", e.variable, " (id ", e.id,
+        ") is the target of ", length(e.mechanisms), " mechanisms (ids ",
+        join(e.mechanisms, ", "), ")"
+    )
 end
 
 function Base.showerror(io::IO, e::DanglingReferenceError)
-    return print(io, "DanglingReferenceError: ", e.part, " ", e.id, " has ", e.hom, " = ",
-                 e.value, ", which is not a valid part")
+    return print(
+        io, "DanglingReferenceError: ", e.part, " ", e.id, " has ", e.hom, " = ",
+        e.value, ", which is not a valid part"
+    )
 end
 
 function Base.showerror(io::IO, e::MissingAttributeError)
-    return print(io, "MissingAttributeError: ", e.part, " ", e.id, " has no value for ",
-                 e.attr)
+    return print(
+        io, "MissingAttributeError: ", e.part, " ", e.id, " has no value for ",
+        e.attr
+    )
 end
 
 function Base.showerror(io::IO, e::PositionError)
-    return print(io, "PositionError: ", e.part, " positions of :", e.owner, " (id ", e.id,
-                 ") are ", e.positions, "; expected a permutation of 1:",
-                 length(e.positions))
+    return print(
+        io, "PositionError: ", e.part, " positions of :", e.owner, " (id ", e.id,
+        ") are ", e.positions, "; expected a permutation of 1:",
+        length(e.positions)
+    )
 end
 
 function Base.showerror(io::IO, e::DuplicateStateError)
-    return print(io, "DuplicateStateError: variable :", e.variable, " (id ", e.id,
-                 ") has more than one state named :", e.state)
+    return print(
+        io, "DuplicateStateError: variable :", e.variable, " (id ", e.id,
+        ") has more than one state named :", e.state
+    )
 end
 
 function Base.showerror(io::IO, e::SelfInputError)
-    return print(io, "SelfInputError: mechanism :", e.mechanism, " (id ", e.id,
-                 ") lists its own target :", e.variable, " as an input")
+    return print(
+        io, "SelfInputError: mechanism :", e.mechanism, " (id ", e.id,
+        ") lists its own target :", e.variable, " as an input"
+    )
 end
 
 function Base.showerror(io::IO, e::DuplicateNameError)
-    return print(io, "DuplicateNameError: ", length(e.ids), " ", e.part, " parts named :",
-                 e.name, " (ids ", join(e.ids, ", "), ")")
+    return print(
+        io, "DuplicateNameError: ", length(e.ids), " ", e.part, " parts named :",
+        e.name, " (ids ", join(e.ids, ", "), ")"
+    )
 end
 
 function Base.showerror(io::IO, e::NameClashError)
     print(io, "NameClashError: ", e.context, ": ")
     e.name == e.other && return print(io, e.part, " :", e.name, " is already taken")
-    return print(io, "renaming ", e.part, " :", e.other, " to :", e.name,
-                 " would clash with the ", e.part, " already named :", e.name)
+    return print(
+        io, "renaming ", e.part, " :", e.other, " to :", e.name,
+        " would clash with the ", e.part, " already named :", e.name
+    )
 end
 
 """
@@ -470,22 +496,28 @@ end
 Base.showerror(io::IO, e::FormatError) = print(io, "FormatError: ", e.message)
 
 function Base.showerror(io::IO, e::InterfaceError)
-    return print(io, "InterfaceError: rule ", e.rule, " (", INTERFACE_RULES[e.rule],
-                 ") is violated by variable(s) ", join(e.variables, ", "), " (ids ",
-                 join(e.ids, ", "), ")")
+    return print(
+        io, "InterfaceError: rule ", e.rule, " (", INTERFACE_RULES[e.rule],
+        ") is violated by variable(s) ", join(e.variables, ", "), " (ids ",
+        join(e.ids, ", "), ")"
+    )
 end
 
 function Base.showerror(io::IO, e::InterfaceMismatchError)
     # `:missing_junction` reports a junction, not two interfaces that differ.
     e.what === :missing_junction && return print(io, "InterfaceMismatchError: ", e.context)
-    return print(io, "InterfaceMismatchError: ", e.context, ": interfaces differ in ",
-                 e.what, " at position ", e.position, "; left has ", repr(e.left),
-                 ", right has ", repr(e.right))
+    return print(
+        io, "InterfaceMismatchError: ", e.context, ": interfaces differ in ",
+        e.what, " at position ", e.position, "; left has ", repr(e.left),
+        ", right has ", repr(e.right)
+    )
 end
 
 function Base.showerror(io::IO, e::UnknownStateError)
-    return print(io, "UnknownStateError: variable :", e.variable, " has no state named :",
-                 e.state)
+    return print(
+        io, "UnknownStateError: variable :", e.variable, " has no state named :",
+        e.state
+    )
 end
 
 function Base.showerror(io::IO, e::NoEvidenceError)
@@ -556,7 +588,7 @@ variable, so that [`semantic_errors`](@ref) collects it like every other binding
 """
 struct InvalidKernelEntryError <: BayesNetError
     variable::Symbol
-    assignment::Vector{Pair{Symbol,Symbol}}
+    assignment::Vector{Pair{Symbol, Symbol}}
     value::Float64
     atol::Float64
 end
@@ -574,7 +606,7 @@ struct ProofCertificateError <: BayesNetError
     what::Symbol
     part::Symbol
     id::Int
-    name::Union{Nothing,Symbol}
+    name::Union{Nothing, Symbol}
     message::String
 end
 
@@ -594,7 +626,7 @@ the `BayesNetError` hierarchy and introduces no categorical dependency.
 struct OpenCertificateError <: BayesNetError
     what::Symbol
     path::String
-    name::Union{Nothing,Symbol}
+    name::Union{Nothing, Symbol}
     message::String
 end
 
@@ -631,7 +663,7 @@ BayesianNetworkInference's `log_evidence_probability` returns `-Inf` for the sam
 evidence instead of raising, for callers that want to test feasibility first.
 """
 struct ImpossibleEvidenceError <: BayesNetError
-    evidence::Dict{Symbol,Symbol}
+    evidence::Dict{Symbol, Symbol}
 end
 
 """
@@ -649,7 +681,7 @@ Removing the negative entries from the model's tables (or binding them at a tole
 rejects them) resolves it.
 """
 struct IndeterminatePosteriorError <: BayesNetError
-    evidence::Dict{Symbol,Symbol}
+    evidence::Dict{Symbol, Symbol}
     detail::String
 end
 
@@ -677,26 +709,34 @@ struct UnsupportedNodeKindError <: BayesNetError
 end
 
 function Base.showerror(io::IO, e::MissingKernelError)
-    return print(io, "MissingKernelError: the mechanism of variable :", e.variable,
-                 " has reference ", e.ref, ", which does not resolve to a kernel")
+    return print(
+        io, "MissingKernelError: the mechanism of variable :", e.variable,
+        " has reference ", e.ref, ", which does not resolve to a kernel"
+    )
 end
 
 function Base.showerror(io::IO, e::KernelBindingError)
-    return print(io, "KernelBindingError: variable :", e.variable, ": ", e.what,
-                 " mismatch; expected ", e.expected, ", got ", e.got)
+    return print(
+        io, "KernelBindingError: variable :", e.variable, ": ", e.what,
+        " mismatch; expected ", e.expected, ", got ", e.got
+    )
 end
 
 function Base.showerror(io::IO, e::UnnormalizedKernelError)
-    return print(io, "UnnormalizedKernelError: the kernel of variable :", e.variable,
-                 " is not normalised (maximum deviation from 1 is ", e.max_deviation,
-                 ", tolerance ", e.atol, ")")
+    return print(
+        io, "UnnormalizedKernelError: the kernel of variable :", e.variable,
+        " is not normalised (maximum deviation from 1 is ", e.max_deviation,
+        ", tolerance ", e.atol, ")"
+    )
 end
 
 function Base.showerror(io::IO, e::InvalidKernelEntryError)
     at = join(("$(k) = $(v)" for (k, v) in e.assignment), ", ")
-    return print(io, "InvalidKernelEntryError: the kernel of variable :", e.variable,
-                 " has the entry ", e.value, " at ", at,
-                 "; entries must be finite and at least -", e.atol)
+    return print(
+        io, "InvalidKernelEntryError: the kernel of variable :", e.variable,
+        " has the entry ", e.value, " at ", at,
+        "; entries must be finite and at least -", e.atol
+    )
 end
 
 function Base.showerror(io::IO, e::ProofCertificateError)
@@ -714,34 +754,44 @@ end
 
 function Base.showerror(io::IO, e::ImpossibleEvidenceError)
     if isempty(e.evidence)
-        print(io, "ImpossibleEvidenceError: no evidence was given, but the model or ",
-              "factor graph has zero total mass")
+        print(
+            io, "ImpossibleEvidenceError: no evidence was given, but the model or ",
+            "factor graph has zero total mass"
+        )
     else
-        print(io, "ImpossibleEvidenceError: the evidence ", e.evidence,
-              " has probability exactly zero under the model")
+        print(
+            io, "ImpossibleEvidenceError: the evidence ", e.evidence,
+            " has probability exactly zero under the model"
+        )
     end
     return nothing
 end
 
 function Base.showerror(io::IO, e::IndeterminatePosteriorError)
-    return print(io, "IndeterminatePosteriorError: under the evidence ",
-                 sort!(collect(e.evidence); by=first),
-                 " the posterior is not determined by the model within its tolerance: ",
-                 e.detail,
-                 ". The model has entries in [-atol, 0); remove them, or bind at a ",
-                 "tolerance that rejects them")
+    return print(
+        io, "IndeterminatePosteriorError: under the evidence ",
+        sort!(collect(e.evidence); by = first),
+        " the posterior is not determined by the model within its tolerance: ",
+        e.detail,
+        ". The model has entries in [-atol, 0); remove them, or bind at a ",
+        "tolerance that rejects them"
+    )
 end
 
 function Base.showerror(io::IO, e::ModelTooLargeError)
-    return print(io, "ModelTooLargeError: the model has ", e.nstates,
-                 " joint states, more than the limit of ", e.limit,
-                 " for brute-force evaluation (pass max_states to raise it)")
+    return print(
+        io, "ModelTooLargeError: the model has ", e.nstates,
+        " joint states, more than the limit of ", e.limit,
+        " for brute-force evaluation (pass max_states to raise it)"
+    )
 end
 
 function Base.showerror(io::IO, e::UnsupportedNodeKindError)
-    return print(io, "UnsupportedNodeKindError: node :", e.id, " is a ", e.kind,
-                 " node; only chance nodes can be Bayesian-network variables. ",
-                 "Use InfluenceDiagrams.jl for decision and utility nodes")
+    return print(
+        io, "UnsupportedNodeKindError: node :", e.id, " is a ", e.kind,
+        " node; only chance nodes can be Bayesian-network variables. ",
+        "Use InfluenceDiagrams.jl for decision and utility nodes"
+    )
 end
 
 """
@@ -782,7 +832,7 @@ operation names one.
 """
 struct NotUnrolledError <: BayesNetError
     operation::Symbol
-    variable::Union{Symbol,Nothing}
+    variable::Union{Symbol, Nothing}
 end
 
 NotUnrolledError(operation::Symbol) = NotUnrolledError(operation, nothing)
@@ -790,26 +840,34 @@ NotUnrolledError(operation::Symbol) = NotUnrolledError(operation, nothing)
 function Base.showerror(io::IO, e::NotUnrolledError)
     print(io, "NotUnrolledError: ", e.operation)
     e.variable === nothing || print(io, "(:", e.variable, ")")
-    return print(io, " needs a model produced by `unroll`; this one records no ",
-                 "unrolling in its extras (unroll a DynamicBayesModel, or ask for a ",
-                 "named slice with `filter_marginal`)")
+    return print(
+        io, " needs a model produced by `unroll`; this one records no ",
+        "unrolling in its extras (unroll a DynamicBayesModel, or ask for a ",
+        "named slice with `filter_marginal`)"
+    )
 end
 
 function Base.showerror(io::IO, e::DynamicTemplateError)
-    return print(io, "DynamicTemplateError (", e.what, "): variable :", e.variable, ": ",
-                 e.message)
+    return print(
+        io, "DynamicTemplateError (", e.what, "): variable :", e.variable, ": ",
+        e.message
+    )
 end
 
 function Base.showerror(io::IO, e::HorizonError)
-    return print(io, "HorizonError: horizon ", e.horizon, " is smaller than the minimum ",
-                 e.minimum, " for a template with ", e.lags, " lag",
-                 e.lags == 1 ? "" : "s")
+    return print(
+        io, "HorizonError: horizon ", e.horizon, " is smaller than the minimum ",
+        e.minimum, " for a template with ", e.lags, " lag",
+        e.lags == 1 ? "" : "s"
+    )
 end
 
 function Base.showerror(io::IO, e::WiringDiagramError)
-    return print(io, "WiringDiagramError (", e.what, ", box ", e.box, ", port ", e.port,
-                 "): ",
-                 e.message)
+    return print(
+        io, "WiringDiagramError (", e.what, ", box ", e.box, ", port ", e.port,
+        "): ",
+        e.message
+    )
 end
 
 """
@@ -827,6 +885,8 @@ struct CausalIdentificationError <: BayesNetError
 end
 
 function Base.showerror(io::IO, e::CausalIdentificationError)
-    return print(io, "CausalIdentificationError (", e.criterion, ", ",
-                 join(e.treatment, ", "), " -> ", join(e.outcome, ", "), "): ", e.message)
+    return print(
+        io, "CausalIdentificationError (", e.criterion, ", ",
+        join(e.treatment, ", "), " -> ", join(e.outcome, ", "), "): ", e.message
+    )
 end

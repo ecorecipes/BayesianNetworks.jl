@@ -43,14 +43,16 @@ differ only in `time` are equal.
 struct ModelEvent
     kind::Symbol
     target::Symbol
-    removed::Union{MechanismRecord,Nothing}
-    added::Union{MechanismRecord,Nothing}
+    removed::Union{MechanismRecord, Nothing}
+    added::Union{MechanismRecord, Nothing}
     note::String
     time::DateTime
 end
 
-function ModelEvent(kind::Symbol, target::Symbol, removed, added; note::AbstractString="",
-                    time::DateTime=now())
+function ModelEvent(
+        kind::Symbol, target::Symbol, removed, added; note::AbstractString = "",
+        time::DateTime = now()
+    )
     return ModelEvent(kind, target, removed, added, String(note), time)
 end
 
@@ -112,26 +114,30 @@ julia> space(m, :SoilMoisture)
 FiniteSpace(SoilMoisture{low,medium,high})
 ```
 """
-struct BayesModel{S<:AbstractBayesNet,Sp,K}
+struct BayesModel{S <: AbstractBayesNet, Sp, K}
     syntax::S
-    spaces::Dict{Symbol,Sp}
-    kernels::Dict{KernelRef,K}
-    evidence::Dict{Symbol,Symbol}
+    spaces::Dict{Symbol, Sp}
+    kernels::Dict{KernelRef, K}
+    evidence::Dict{Symbol, Symbol}
     history::Vector{ModelEvent}
-    extras::Dict{Symbol,Any}
+    extras::Dict{Symbol, Any}
 end
 
-function BayesModel(bn::S; spaces::Union{Nothing,AbstractDict{Symbol}}=nothing,
-                    kernels::Union{Nothing,AbstractDict{<:KernelRef}}=nothing,
-                    evidence::AbstractDict{Symbol,Symbol}=Dict{Symbol,Symbol}(),
-                    history::AbstractVector{ModelEvent}=ModelEvent[],
-                    extras::AbstractDict{Symbol}=Dict{Symbol,Any}()) where {S<:AbstractBayesNet}
-    sp = spaces === nothing ? syntax_spaces(bn) : Dict{Symbol,valtype(spaces)}(spaces)
-    ks = kernels === nothing ? Dict{KernelRef,FiniteKernel}() :
-         Dict{KernelRef,valtype(kernels)}(kernels)
-    return BayesModel{S,valtype(sp),valtype(ks)}(bn, sp, ks, Dict{Symbol,Symbol}(evidence),
-                                                 collect(ModelEvent, history),
-                                                 Dict{Symbol,Any}(extras))
+function BayesModel(
+        bn::S; spaces::Union{Nothing, AbstractDict{Symbol}} = nothing,
+        kernels::Union{Nothing, AbstractDict{<:KernelRef}} = nothing,
+        evidence::AbstractDict{Symbol, Symbol} = Dict{Symbol, Symbol}(),
+        history::AbstractVector{ModelEvent} = ModelEvent[],
+        extras::AbstractDict{Symbol} = Dict{Symbol, Any}()
+    ) where {S <: AbstractBayesNet}
+    sp = spaces === nothing ? syntax_spaces(bn) : Dict{Symbol, valtype(spaces)}(spaces)
+    ks = kernels === nothing ? Dict{KernelRef, FiniteKernel}() :
+        Dict{KernelRef, valtype(kernels)}(kernels)
+    return BayesModel{S, valtype(sp), valtype(ks)}(
+        bn, sp, ks, Dict{Symbol, Symbol}(evidence),
+        collect(ModelEvent, history),
+        Dict{Symbol, Any}(extras)
+    )
 end
 
 """
@@ -147,10 +153,14 @@ dictionaries passed (by default those of `m`). This is how every
 operation of the package derives a new model from an old one, and the hook for
 wrappers built on top of `BayesModel` to do the same.
 """
-function BayesModel(m::BayesModel; syntax=m.syntax, spaces=m.spaces, kernels=m.kernels,
-                    evidence=m.evidence, history=m.history, extras=m.extras)
-    return BayesModel(syntax; spaces=spaces, kernels=kernels, evidence=evidence,
-                      history=history, extras=extras)
+function BayesModel(
+        m::BayesModel; syntax = m.syntax, spaces = m.spaces, kernels = m.kernels,
+        evidence = m.evidence, history = m.history, extras = m.extras
+    )
+    return BayesModel(
+        syntax; spaces = spaces, kernels = kernels, evidence = evidence,
+        history = history, extras = extras
+    )
 end
 
 _with(m::BayesModel; kw...) = BayesModel(m; kw...)
@@ -164,19 +174,25 @@ The [`MechanismRecord`](@ref) snapshot of mechanism `m` (id or name): its name, 
 """
 function mechanism_record(bn::AbstractBayesNet, m)
     mid = _mechanism_id(bn, m)
-    return MechanismRecord(mechanism_name(bn, mid), _set_kernel_ref(bn, mid),
-                           Symbol[variable_name(bn, p) for p in inputs(bn, mid)])
+    return MechanismRecord(
+        mechanism_name(bn, mid), _set_kernel_ref(bn, mid),
+        Symbol[variable_name(bn, p) for p in inputs(bn, mid)]
+    )
 end
 
 function Base.:(==)(a::BayesModel, b::BayesModel)
     return a.syntax == b.syntax && a.spaces == b.spaces && a.kernels == b.kernels &&
-           a.evidence == b.evidence && a.history == b.history && a.extras == b.extras
+        a.evidence == b.evidence && a.history == b.history && a.extras == b.extras
 end
 
 function Base.hash(m::BayesModel, h::UInt)
-    return hash(m.extras,
-                hash(m.history,
-                     hash(m.evidence, hash(m.kernels, hash(m.spaces, hash(m.syntax, h))))))
+    return hash(
+        m.extras,
+        hash(
+            m.history,
+            hash(m.evidence, hash(m.kernels, hash(m.spaces, hash(m.syntax, h))))
+        )
+    )
 end
 
 """
@@ -226,12 +242,14 @@ extras(m::BayesModel) = m.extras
 
 # Inspection and derived graphs on a model: every read-only accessor of `inspection.jl`
 # and `graph.jl` applied to `syntax(m)`.
-for f in (:variables, :variable_names, :variable_name, :has_variable, :state_ids,
-          :states, :nstates, :space_ref, :mechanisms, :mechanism_names, :mechanism_name,
-          :kernel_ref, :target, :input_ids, :inputs, :mechanism_of, :has_mechanism,
-          :parents, :children, :exogenous, :roots, :variable_graph, :is_acyclic,
-          :topological_order, :moral_graph, :ancestors, :descendants, :markov_blanket,
-          :d_separated, :mechanism_record)
+for f in (
+        :variables, :variable_names, :variable_name, :has_variable, :state_ids,
+        :states, :nstates, :space_ref, :mechanisms, :mechanism_names, :mechanism_name,
+        :kernel_ref, :target, :input_ids, :inputs, :mechanism_of, :has_mechanism,
+        :parents, :children, :exogenous, :roots, :variable_graph, :is_acyclic,
+        :topological_order, :moral_graph, :ancestors, :descendants, :markov_blanket,
+        :d_separated, :mechanism_record,
+    )
     @eval $f(m::BayesModel, args...; kw...) = $f(m.syntax, args...; kw...)
 end
 
@@ -253,26 +271,32 @@ With `semantics = true` every mechanism's reference must resolve
 The first violation is thrown; semantic violations are taken in mechanism order, from
 [`semantic_errors`](@ref).
 """
-function validate(m::BayesModel; closed::Bool=false, unique_names::Bool=false,
-                  semantics::Bool=false, atol::Real=DEFAULT_ATOL)
-    validate(m.syntax; closed=closed, unique_names=unique_names)
+function validate(
+        m::BayesModel; closed::Bool = false, unique_names::Bool = false,
+        semantics::Bool = false, atol::Real = DEFAULT_ATOL
+    )
+    validate(m.syntax; closed = closed, unique_names = unique_names)
     for (x, s) in m.evidence
         v = variable_id(m.syntax, x)
         s in states(m.syntax, v) || throw(UnknownStateError(x, s))
     end
-    errs = semantic_errors(m; semantics=semantics, atol=atol)
+    errs = semantic_errors(m; semantics = semantics, atol = atol)
     isempty(errs) || throw(first(errs))
     return nothing
 end
 
 function Base.show(io::IO, m::BayesModel)
     bn = m.syntax
-    print(io, "BayesModel(", nparts(bn, :Variable), " variables, ",
-          nparts(bn, :Mechanism), " mechanisms")
+    print(
+        io, "BayesModel(", nparts(bn, :Variable), " variables, ",
+        nparts(bn, :Mechanism), " mechanisms"
+    )
     isempty(m.evidence) ||
         print(io, ", evidence on ", join(sort!(collect(keys(m.evidence))), ", "))
-    isempty(m.history) || print(io, ", ", length(m.history), " event",
-                                length(m.history) == 1 ? "" : "s")
+    isempty(m.history) || print(
+        io, ", ", length(m.history), " event",
+        length(m.history) == 1 ? "" : "s"
+    )
     nk = length(m.kernels)
     nk == 0 || print(io, ", ", nk, " kernel", nk == 1 ? "" : "s")
     return print(io, ")")

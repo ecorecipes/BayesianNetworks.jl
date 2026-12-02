@@ -14,17 +14,21 @@ dot_source(g) = sprint(Graphviz.pprint, g)
         @test length(edges) == nparts(ref, :Input)
         labels = Dict(n.name => n.attrs[:label] for n in nodes)
         @test labels["v$(variable_id(ref, :SoilMoisture))"] ==
-              "SoilMoisture\\n{low, medium, high}"
+            "SoilMoisture\\n{low, medium, high}"
         # Edges go from input variable to target, one per Input part.
         sm, veg = variable_id(ref, :SoilMoisture), variable_id(ref, :Vegetation)
         @test any(e -> [n.name for n in e.path] == ["v$sm", "v$veg"], edges)
         @test g.graph_attrs[:rankdir] == "TB"
         # Options.
-        g2 = to_graphviz(ref; states=false, rankdir="LR", edge_labels=true,
-                         node_attrs=Dict(:shape => "box"), name="habitat")
+        g2 = to_graphviz(
+            ref; states = false, rankdir = "LR", edge_labels = true,
+            node_attrs = Dict(:shape => "box"), name = "habitat"
+        )
         @test g2.name == "habitat"
-        @test all(n -> !occursin("{", n.attrs[:label]),
-                  filter(s -> s isa Graphviz.Node, g2.stmts))
+        @test all(
+            n -> !occursin("{", n.attrs[:label]),
+            filter(s -> s isa Graphviz.Node, g2.stmts)
+        )
         @test g2.graph_attrs[:rankdir] == "LR"
         @test g2.node_attrs[:shape] == "box"
         e = first(filter(s -> s isa Graphviz.Edge, g2.stmts))
@@ -34,10 +38,12 @@ dot_source(g) = sprint(Graphviz.pprint, g)
 
     @testset "models, interventions, evidence" begin
         m2 = do_intervention(observe(m, :Climate => :dry), :Vegetation => :dense)
-        m3 = soft_intervention(m2, :Occupancy => NamedRef("policy"); parents=[:Vegetation])
+        m3 = soft_intervention(m2, :Occupancy => NamedRef("policy"); parents = [:Vegetation])
         g = to_graphviz(m3)
-        nodes = Dict(n.name => n.attrs
-                     for n in filter(s -> s isa Graphviz.Node, g.stmts))
+        nodes = Dict(
+            n.name => n.attrs
+                for n in filter(s -> s isa Graphviz.Node, g.stmts)
+        )
         bn = syntax(m3)
         veg = nodes["v$(variable_id(bn, :Vegetation))"]
         @test veg[:label] == "do(Vegetation = dense)"
@@ -49,16 +55,22 @@ dot_source(g) = sprint(Graphviz.pprint, g)
         sm = nodes["v$(variable_id(bn, :SoilMoisture))"]
         @test !haskey(sm, :peripheries) && sm[:style] == "filled"
         # Explicit overrides on a plain network.
-        g2 = to_graphviz(ref; evidence=Dict(:Occupancy => :present),
-                         intervened=[:Climate])
-        nodes = Dict(n.name => n.attrs
-                     for n in filter(s -> s isa Graphviz.Node, g2.stmts))
+        g2 = to_graphviz(
+            ref; evidence = Dict(:Occupancy => :present),
+            intervened = [:Climate]
+        )
+        nodes = Dict(
+            n.name => n.attrs
+                for n in filter(s -> s isa Graphviz.Node, g2.stmts)
+        )
         @test nodes["v$(variable_id(ref, :Occupancy))"][:label] == "Occupancy = present"
         @test nodes["v$(variable_id(ref, :Climate))"][:peripheries] == "2"
         # A hard intervention on the structure alone is drawn from its PointMassRef.
         g3 = to_graphviz(do_intervention(ref, :Climate => :wet))
-        @test any(n -> n.attrs[:label] == "do(Climate = wet)",
-                  filter(s -> s isa Graphviz.Node, g3.stmts))
+        @test any(
+            n -> n.attrs[:label] == "do(Climate = wet)",
+            filter(s -> s isa Graphviz.Node, g3.stmts)
+        )
     end
 
     @testset "SVG rendering" begin

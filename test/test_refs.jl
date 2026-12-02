@@ -9,8 +9,10 @@ using JSON3
         @test JSON3.read(s, typeof(r)) == r
     end
     @test JSON3.read(JSON3.write(refs), Vector{KernelRef}) == refs
-    @test_throws ArgumentError BayesianNetworks.StructTypes.construct(KernelRef,
-                                                                      Dict("type" => "Bogus"))
+    @test_throws ArgumentError BayesianNetworks.StructTypes.construct(
+        KernelRef,
+        Dict("type" => "Bogus")
+    )
     @test_throws Exception JSON3.read("{\"type\":\"Bogus\"}", KernelRef)
     @test_throws ArgumentError JSON3.read("{\"type\":\"NoRef\"}", NamedRef)
     @test NoRef() isa KernelRef

@@ -41,8 +41,8 @@ using Random: AbstractRNG, default_rng
 using UUIDs: UUID, uuid5
 using FiniteKernels
 using BayesianNetworkFormats: NetworkIR, IRVariable, ChanceNode, DecisionNode, UtilityNode,
-                              read_network, write_network, fixture_path,
-                              BayesianNetworkFormatsError
+    read_network, write_network, fixture_path,
+    BayesianNetworkFormatsError
 
 import FiniteKernels: marginal
 import BayesianNetworkFormats: NetworkIR
@@ -51,15 +51,15 @@ import BayesianNetworkFormats: NetworkIR
 # (part surgery, and the schema of a network; higher-level operations return new
 # networks).
 export nparts, parts, subpart, incident, add_part!, set_subpart!, cascading_rem_part!,
-       acset_schema, has_subpart
+    acset_schema, has_subpart
 # Re-exported FiniteKernels names: the kernel API needed to bind and read semantics,
 # and the wiring operations of FinStoch under their SPEC section 3.2 names
 # (`MarkovCategories.jl` binds the same operations to the Catlab generic functions).
 export FiniteAxis, FiniteSpace, FiniteKernel, cpt, state, point_mass, uniform,
-       random_kernel, deterministic, probability, marginal, is_normalized, is_stochastic,
-       kernel_matrix, factors, labels, axis_names, joint_states, tensor_space,
-       compose_kernel, tensor_kernel, identity_kernel, copy_kernel, discard_kernel,
-       swap_kernel, apply, DEFAULT_ATOL
+    random_kernel, deterministic, probability, marginal, is_normalized, is_stochastic,
+    kernel_matrix, factors, labels, axis_names, joint_states, tensor_space,
+    compose_kernel, tensor_kernel, identity_kernel, copy_kernel, discard_kernel,
+    swap_kernel, apply, DEFAULT_ATOL
 # Re-exported BayesianNetworkFormats names used by the bridge.
 export NetworkIR, fixture_path
 # Re-exported exception roots and types (ADR 0013). The kernel API above raises
@@ -68,7 +68,7 @@ export NetworkIR, fixture_path
 # conformance adapters load this package with `using`, and the inspect adapter records
 # Formats' concrete types under their qualified names, which a re-export would change.
 export FiniteKernelsError, InvalidAxisError, KernelShapeError, KernelEntryError,
-       KernelNormalizationError, SpaceMismatchError
+    KernelNormalizationError, SpaceMismatchError
 export BayesianNetworkFormatsError
 
 # graphviz.jl
@@ -77,83 +77,83 @@ export Graphviz
 export KernelRef, NamedRef, PointMassRef, PolicyRef, NoRef
 # schemas.jl
 export SchVariableSpace, SchBayesNet, AbstractVariableSpace, AbstractBayesNet,
-       VariableSpaceUntyped, BayesNetUntyped, VariableSpace, BayesNet
+    VariableSpaceUntyped, BayesNetUntyped, VariableSpace, BayesNet
 # errors.jl
 export BayesNetError, AnyBayesNetError
 export UnknownVariableError, UnknownMechanismError, CyclicBayesNetError,
-       MissingMechanismError, DuplicateGeneratorError, DanglingReferenceError,
-       MissingAttributeError,
-       PositionError, DuplicateStateError, EmptyStateSpaceError, SelfInputError,
-       DuplicateNameError,
-       FormatError, InterfaceError, InterfaceMismatchError, UnknownStateError,
-       NameClashError, NoEvidenceError, MissingKernelError, KernelBindingError,
-       UnnormalizedKernelError, InvalidKernelEntryError, ProofCertificateError,
-       OpenCertificateError,
-       ImpossibleEvidenceError, IndeterminatePosteriorError, ModelTooLargeError,
-       UnsupportedNodeKindError,
-       WiringDiagramError, DynamicTemplateError, HorizonError, NotUnrolledError,
-       CausalIdentificationError
+    MissingMechanismError, DuplicateGeneratorError, DanglingReferenceError,
+    MissingAttributeError,
+    PositionError, DuplicateStateError, EmptyStateSpaceError, SelfInputError,
+    DuplicateNameError,
+    FormatError, InterfaceError, InterfaceMismatchError, UnknownStateError,
+    NameClashError, NoEvidenceError, MissingKernelError, KernelBindingError,
+    UnnormalizedKernelError, InvalidKernelEntryError, ProofCertificateError,
+    OpenCertificateError,
+    ImpossibleEvidenceError, IndeterminatePosteriorError, ModelTooLargeError,
+    UnsupportedNodeKindError,
+    WiringDiagramError, DynamicTemplateError, HorizonError, NotUnrolledError,
+    CausalIdentificationError
 # construction.jl
 export variable_id, mechanism_id, add_variable!, add_state!, add_mechanism!, add_input!,
-       bayesnet
+    bayesnet
 # inspection.jl
 export variables, variable_names, variable_name, has_variable, state_ids, states,
-       nstates, space_ref, mechanisms, mechanism_names, mechanism_name, kernel_ref,
-       target, input_ids, inputs, mechanism_of, has_mechanism, parents, children,
-       exogenous, roots
+    nstates, space_ref, mechanisms, mechanism_names, mechanism_name, kernel_ref,
+    target, input_ids, inputs, mechanism_of, has_mechanism, parents, children,
+    exogenous, roots
 # graph.jl
 export variable_graph, is_acyclic, topological_order, moral_graph,
-       ancestors, descendants, markov_blanket, d_separated
+    ancestors, descendants, markov_blanket, d_separated
 # causal.jl
 export satisfies_backdoor, find_backdoor_set, backdoor_adjustment,
-       satisfies_frontdoor, find_frontdoor_set, frontdoor_adjustment
+    satisfies_frontdoor, find_frontdoor_set, frontdoor_adjustment
 # scm.jl
 export StructuralCausalModel, exogenous_priors, exogenous_parents, structural_equations,
-       abduct, counterfactual, probability_of_necessity, probability_of_sufficiency,
-       probability_of_necessity_and_sufficiency
+    abduct, counterfactual, probability_of_necessity, probability_of_sufficiency,
+    probability_of_necessity_and_sufficiency
 # validation.jl
 export validate, validation_errors
 # canonicalize.jl
 export canonicalize, is_isomorphic
 # serialization.jl
 export json_bayesnet, parse_json_bayesnet, write_json_bayesnet, read_json_bayesnet,
-       schema_json, json_model, parse_json_model, write_json_model, read_json_model,
-       json_card, parse_json_card, read_json_card
+    schema_json, json_model, parse_json_model, write_json_model, read_json_model,
+    json_card, parse_json_card, read_json_card
 # modelcard.jl
 export ModelCard, ParameterProvenance, SOURCE_TYPES, CARD_SCHEMA_VERSION, provenance,
-       provenance!, undocumented_mechanisms, report
+    provenance!, undocumented_mechanisms, report
 # examples.jl
 export reference_habitat_bn, reference_habitat_model, vegetation_herbivore_dbn,
-       vegetation_herbivore_model
+    vegetation_herbivore_model
 # model.jl
 export BayesModel, ModelEvent, MechanismRecord, mechanism_record, syntax, spaces, kernels,
-       evidence, history, extras
+    evidence, history, extras
 # interventions.jl
 export observe, unobserve, do_intervention, soft_intervention, intervened_variables,
-       is_intervened, hard_intervention_name
+    is_intervened, hard_intervention_name
 # semantics.jl
 export axis, syntax_space, syntax_spaces, space, parent_space, bind_kernel, bind_cpt,
-       kernel, resolve_kernel, missing_kernels, has_semantics, semantic_errors,
-       rename_variable
+    kernel, resolve_kernel, missing_kernels, has_semantics, semantic_errors,
+    rename_variable
 # certificates.jl
 export proof_certificate
 # evaluation.jl
 export joint_distribution, JointTable, joint_table, conditional, sample,
-       empirical_marginal
+    empirical_marginal
 # dynamic.jl
 export lagged, lag_of, is_lagged, variable_at, time_index, slice_variables, horizon,
-       is_unrolled, UNROLLED_EXTRA,
-       DynamicBayesNet, initial_network, transition_network, lags, current_variables,
-       lagged_variables, unroll, initial_slice, transition_slice, DynamicBayesModel,
-       template, filter_marginal, rollout
+    is_unrolled, UNROLLED_EXTRA,
+    DynamicBayesNet, initial_network, transition_network, lags, current_variables,
+    lagged_variables, unroll, initial_slice, transition_slice, DynamicBayesModel,
+    template, filter_marginal, rollout
 # formats_bridge.jl
 export read_bayesnet, write_bayesnet, ir_extras
 # graphics.jl
 export to_graphviz
 # catcolab.jl
 export CATCOLAB_NAMESPACE, catcolab_uuid, catcolab_model, catcolab_schema_document,
-       parse_catcolab_schema, catcolab_instance_document, presentation_json,
-       parse_presentation_json
+    parse_catcolab_schema, catcolab_instance_document, presentation_json,
+    parse_presentation_json
 
 include("graphviz.jl")
 using .Graphviz: Graphviz

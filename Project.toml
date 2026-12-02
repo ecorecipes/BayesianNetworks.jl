@@ -27,6 +27,7 @@ FiniteKernels = {url = "https://github.com/ecorecipes/FiniteKernels.jl"}
 
 [compat]
 ACSets = "0.2.29"
+Aqua = "0.8"
 BayesianNetworkFormats = "0.1"
 BayesianNetworkInference = "0.1"
 Dates = "1"
@@ -34,6 +35,7 @@ FiniteKernels = "0.1"
 GATlab = "0.2.4"
 Graphs = "1"
 Graphviz_jll = "2"
+JET = "0.11, 0.12, 0.13"
 JSON3 = "1"
 OrderedCollections = "1, 2"
 Random = "1"
@@ -43,10 +45,12 @@ UUIDs = "1"
 julia = "1.13"
 
 [extras]
+Aqua = "4c88cf16-eb10-579e-8560-4a9242c79595"
 BayesianNetworkInference = "195c3fd5-7fa7-45ed-aaa0-a92a9a2fe9e5"
+JET = "c3a54625-cd67-489e-a8e7-0a5a0ff4e31b"
 JSON3 = "0f8b85d8-7281-11e9-16c2-39a750bddbf1"
 Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 
 [targets]
-test = ["Test", "JSON3", "Random", "BayesianNetworkInference"]
+test = ["Test", "JSON3", "Random", "BayesianNetworkInference", "Aqua", "JET"]

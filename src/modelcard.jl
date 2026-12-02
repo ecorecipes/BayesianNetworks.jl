@@ -58,20 +58,24 @@ struct ParameterProvenance
     dataset::String
     estimator::String
     expert::String
-    timestamp::Union{DateTime,Nothing}
+    timestamp::Union{DateTime, Nothing}
     notes::String
 end
 
-function ParameterProvenance(; source_type::Symbol=:unknown, citation::AbstractString="",
-                             dataset::AbstractString="", estimator::AbstractString="",
-                             expert::AbstractString="",
-                             timestamp::Union{DateTime,Nothing}=nothing,
-                             notes::AbstractString="")
+function ParameterProvenance(;
+        source_type::Symbol = :unknown, citation::AbstractString = "",
+        dataset::AbstractString = "", estimator::AbstractString = "",
+        expert::AbstractString = "",
+        timestamp::Union{DateTime, Nothing} = nothing,
+        notes::AbstractString = ""
+    )
     source_type in SOURCE_TYPES ||
         throw(ArgumentError("source_type must be one of $(SOURCE_TYPES), got :$source_type"))
-    return ParameterProvenance(source_type, String(citation), String(dataset),
-                               String(estimator), String(expert), timestamp,
-                               String(notes))
+    return ParameterProvenance(
+        source_type, String(citation), String(dataset),
+        String(estimator), String(expert), timestamp,
+        String(notes)
+    )
 end
 
 function Base.:(==)(a::ParameterProvenance, b::ParameterProvenance)
@@ -149,62 +153,70 @@ struct ModelCard
     graph_rationale::String
     alternative_structures::Vector{String}
     variables::Vector{Symbol}
-    states::Dict{Symbol,Vector{Symbol}}
-    state_definitions::Dict{Symbol,String}
+    states::Dict{Symbol, Vector{Symbol}}
+    state_definitions::Dict{Symbol, String}
     mechanisms::Vector{Symbol}
-    kernel_refs::Dict{Symbol,KernelRef}
-    provenance::Dict{Symbol,ParameterProvenance}
+    kernel_refs::Dict{Symbol, KernelRef}
+    provenance::Dict{Symbol, ParameterProvenance}
     elicitation_protocol::String
     validation_summary::String
-    validation_scores::Dict{Symbol,Float64}
+    validation_scores::Dict{Symbol, Float64}
     intended_use::String
     limitations::String
     license::String
     history::Vector{ModelEvent}
 end
 
-function ModelCard(; name::Symbol=:model, model_version::AbstractString="0.1",
-                   schema_version::AbstractString=CARD_SCHEMA_VERSION,
-                   decision_context::AbstractString="", endpoint::AbstractString="",
-                   spatial_extent::AbstractString="", temporal_extent::AbstractString="",
-                   graph_rationale::AbstractString="",
-                   alternative_structures::AbstractVector{<:AbstractString}=String[],
-                   variables::AbstractVector{Symbol}=Symbol[],
-                   states::AbstractDict=Dict{Symbol,Vector{Symbol}}(),
-                   state_definitions::AbstractDict=Dict{Symbol,String}(),
-                   mechanisms::AbstractVector{Symbol}=Symbol[],
-                   kernel_refs::AbstractDict=Dict{Symbol,KernelRef}(),
-                   provenance::AbstractDict=Dict{Symbol,ParameterProvenance}(),
-                   elicitation_protocol::AbstractString="",
-                   validation_summary::AbstractString="",
-                   validation_scores::AbstractDict=Dict{Symbol,Float64}(),
-                   intended_use::AbstractString="", limitations::AbstractString="",
-                   license::AbstractString="",
-                   history::AbstractVector{ModelEvent}=ModelEvent[])
-    return ModelCard(name, String(model_version), String(schema_version),
-                     String(decision_context), String(endpoint), String(spatial_extent),
-                     String(temporal_extent), String(graph_rationale),
-                     collect(String, alternative_structures), collect(Symbol, variables),
-                     Dict{Symbol,Vector{Symbol}}(states),
-                     Dict{Symbol,String}(state_definitions), collect(Symbol, mechanisms),
-                     Dict{Symbol,KernelRef}(kernel_refs),
-                     Dict{Symbol,ParameterProvenance}(provenance),
-                     String(elicitation_protocol), String(validation_summary),
-                     Dict{Symbol,Float64}(validation_scores), String(intended_use),
-                     String(limitations), String(license), collect(ModelEvent, history))
+function ModelCard(;
+        name::Symbol = :model, model_version::AbstractString = "0.1",
+        schema_version::AbstractString = CARD_SCHEMA_VERSION,
+        decision_context::AbstractString = "", endpoint::AbstractString = "",
+        spatial_extent::AbstractString = "", temporal_extent::AbstractString = "",
+        graph_rationale::AbstractString = "",
+        alternative_structures::AbstractVector{<:AbstractString} = String[],
+        variables::AbstractVector{Symbol} = Symbol[],
+        states::AbstractDict = Dict{Symbol, Vector{Symbol}}(),
+        state_definitions::AbstractDict = Dict{Symbol, String}(),
+        mechanisms::AbstractVector{Symbol} = Symbol[],
+        kernel_refs::AbstractDict = Dict{Symbol, KernelRef}(),
+        provenance::AbstractDict = Dict{Symbol, ParameterProvenance}(),
+        elicitation_protocol::AbstractString = "",
+        validation_summary::AbstractString = "",
+        validation_scores::AbstractDict = Dict{Symbol, Float64}(),
+        intended_use::AbstractString = "", limitations::AbstractString = "",
+        license::AbstractString = "",
+        history::AbstractVector{ModelEvent} = ModelEvent[]
+    )
+    return ModelCard(
+        name, String(model_version), String(schema_version),
+        String(decision_context), String(endpoint), String(spatial_extent),
+        String(temporal_extent), String(graph_rationale),
+        collect(String, alternative_structures), collect(Symbol, variables),
+        Dict{Symbol, Vector{Symbol}}(states),
+        Dict{Symbol, String}(state_definitions), collect(Symbol, mechanisms),
+        Dict{Symbol, KernelRef}(kernel_refs),
+        Dict{Symbol, ParameterProvenance}(provenance),
+        String(elicitation_protocol), String(validation_summary),
+        Dict{Symbol, Float64}(validation_scores), String(intended_use),
+        String(limitations), String(license), collect(ModelEvent, history)
+    )
 end
 
 function ModelCard(m::BayesModel; kw...)
     bn = syntax(m)
     vars = variable_names(bn)
     mechs = mechanism_names(bn)
-    defaults = (name=Symbol(get(extras(m), :name, :model)), variables=vars,
-                states=Dict{Symbol,Vector{Symbol}}(x => states(bn, x) for x in vars),
-                state_definitions=Dict{Symbol,String}(x => "" for x in vars),
-                mechanisms=mechs,
-                kernel_refs=Dict{Symbol,KernelRef}(k => _set_kernel_ref(bn, k)
-                                                   for k in mechs),
-                history=history(m))
+    defaults = (
+        name = Symbol(get(extras(m), :name, :model)), variables = vars,
+        states = Dict{Symbol, Vector{Symbol}}(x => states(bn, x) for x in vars),
+        state_definitions = Dict{Symbol, String}(x => "" for x in vars),
+        mechanisms = mechs,
+        kernel_refs = Dict{Symbol, KernelRef}(
+            k => _set_kernel_ref(bn, k)
+                for k in mechs
+        ),
+        history = history(m),
+    )
     return ModelCard(; merge(defaults, NamedTuple(kw))...)
 end
 
@@ -220,12 +232,16 @@ function Base.hash(c::ModelCard, h::UInt)
 end
 
 function Base.show(io::IO, c::ModelCard)
-    print(io, "ModelCard(:", c.name, " v", c.model_version, ", ", length(c.variables),
-          " variables, ", length(c.provenance), "/", length(c.mechanisms),
-          " mechanisms with provenance")
+    print(
+        io, "ModelCard(:", c.name, " v", c.model_version, ", ", length(c.variables),
+        " variables, ", length(c.provenance), "/", length(c.mechanisms),
+        " mechanisms with provenance"
+    )
     isempty(c.validation_scores) ||
-        print(io, ", ", length(c.validation_scores), " score",
-              length(c.validation_scores) == 1 ? "" : "s")
+        print(
+        io, ", ", length(c.validation_scores), " score",
+        length(c.validation_scores) == 1 ? "" : "s"
+    )
     return print(io, ")")
 end
 
@@ -238,16 +254,18 @@ Record where a mechanism's numbers came from. The mechanism must be one of the c
 in step. The card is updated in place (its `provenance` dictionary is mutable) and
 returned, so calls chain.
 """
-function provenance!(card::ModelCard, p::Pair{Symbol,ParameterProvenance})
+function provenance!(card::ModelCard, p::Pair{Symbol, ParameterProvenance})
     mech, prov = p
     mech in card.mechanisms || throw(UnknownMechanismError(mech))
     card.provenance[mech] = prov
     return card
 end
 
-function provenance!(card::ModelCard,
-                     ps::AbstractVector{<:Pair{Symbol,ParameterProvenance}})
-    return foldl(provenance!, ps; init=card)
+function provenance!(
+        card::ModelCard,
+        ps::AbstractVector{<:Pair{Symbol, ParameterProvenance}}
+    )
+    return foldl(provenance!, ps; init = card)
 end
 
 """
@@ -290,8 +308,10 @@ function _report_provenance(io::IO, card::ModelCard, mech::Symbol)
     ref = _ref_text(get(card.kernel_refs, mech, NoRef()))
     p = get(card.provenance, mech, nothing)
     fields = p === nothing ? ("*not documented*", "", "", "", "", "", "") :
-             (String(p.source_type), p.citation, p.dataset, p.estimator, p.expert,
-              p.timestamp === nothing ? "" : string(p.timestamp), p.notes)
+        (
+            String(p.source_type), p.citation, p.dataset, p.estimator, p.expert,
+            p.timestamp === nothing ? "" : string(p.timestamp), p.notes,
+        )
     println(io, "| `", mech, "` | ", ref, " | ", join(fields, " | "), " |")
     return nothing
 end
@@ -348,14 +368,18 @@ function report(io::IO, card::ModelCard)
     println(io, "|---|---|---|")
     for x in card.variables
         st = join(get(card.states, x, Symbol[]), ", ")
-        println(io, "| `", x, "` | ", st, " | ",
-                _text(get(card.state_definitions, x, "")), " |")
+        println(
+            io, "| `", x, "` | ", st, " | ",
+            _text(get(card.state_definitions, x, "")), " |"
+        )
     end
     println(io)
     println(io, "## Mechanisms and parameter provenance")
     println(io)
-    println(io,
-            "| Mechanism | Reference | Source | Citation | Dataset | Estimator | Expert | Timestamp | Notes |")
+    println(
+        io,
+        "| Mechanism | Reference | Source | Citation | Dataset | Estimator | Expert | Timestamp | Notes |"
+    )
     println(io, "|---|---|---|---|---|---|---|---|---|")
     for mech in card.mechanisms
         _report_provenance(io, card, mech)
@@ -363,8 +387,10 @@ function report(io::IO, card::ModelCard)
     println(io)
     gaps = undocumented_mechanisms(card)
     isempty(gaps) ||
-        println(io, "Mechanisms without provenance: ",
-                join(string.("`", gaps, "`"), ", "), ".\n")
+        println(
+        io, "Mechanisms without provenance: ",
+        join(string.("`", gaps, "`"), ", "), ".\n"
+    )
     println(io, "## Elicitation protocol")
     println(io)
     println(io, _text(card.elicitation_protocol))
@@ -396,8 +422,10 @@ function report(io::IO, card::ModelCard)
         println(io, "| When | Kind | Target | Note |")
         println(io, "|---|---|---|---|")
         for e in card.history
-            println(io, "| ", e.time, " | ", e.kind, " | `", e.target, "` | ",
-                    isempty(e.note) ? "" : e.note, " |")
+            println(
+                io, "| ", e.time, " | ", e.kind, " | `", e.target, "` | ",
+                isempty(e.note) ? "" : e.note, " |"
+            )
         end
     end
     println(io)

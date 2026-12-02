@@ -30,15 +30,18 @@ const CATCOLAB_NAMESPACE = UUID("18bfd1b6-dbbf-57db-b67c-f7bffe246837")
 The deterministic identifier of a generator or cell: UUID v5 of `join(parts, "/")` in
 [`CATCOLAB_NAMESPACE`](@ref).
 """
-catcolab_uuid(parts...) = string(uuid5(CATCOLAB_NAMESPACE, join(string.(parts), "/")))
+function catcolab_uuid(parts...)
+    s = join(String[string(p) for p in parts], "/")
+    return string(uuid5(CATCOLAB_NAMESPACE, s))
+end
 
-_basic(content) = OrderedDict{String,Any}("tag" => "Basic", "content" => content)
-_hom_type(ob) = OrderedDict{String,Any}("tag" => "Hom", "content" => _basic(ob))
+_basic(content) = OrderedDict{String, Any}("tag" => "Basic", "content" => content)
+_hom_type(ob) = OrderedDict{String, Any}("tag" => "Hom", "content" => _basic(ob))
 
 # The generators of the schema of ACSet type `T` (or of a presentation) as
 # `(name, kind, dom, cod)` tuples, kind in `:ob`, `:attrtype`, `:hom`, `:attr`.
 function _schema_generators(S::BasicSchema)
-    gens = Tuple{Symbol,Symbol,Union{Nothing,Symbol},Union{Nothing,Symbol}}[]
+    gens = Tuple{Symbol, Symbol, Union{Nothing, Symbol}, Union{Nothing, Symbol}}[]
     for o in objects(S)
         push!(gens, (o, :ob, nothing, nothing))
     end
@@ -53,7 +56,7 @@ function _schema_generators(S::BasicSchema)
     end
     return gens
 end
-function _schema_generators(::Type{T}) where {T<:AbstractVariableSpace}
+function _schema_generators(::Type{T}) where {T <: AbstractVariableSpace}
     return _schema_generators(acset_schema(T()))
 end
 
@@ -61,7 +64,7 @@ end
 # already produces for it.
 function _schema_generators(pres::Presentation)
     sj = schema_json(pres)
-    gens = Tuple{Symbol,Symbol,Union{Nothing,Symbol},Union{Nothing,Symbol}}[]
+    gens = Tuple{Symbol, Symbol, Union{Nothing, Symbol}, Union{Nothing, Symbol}}[]
     for o in sj["Ob"]
         push!(gens, (Symbol(o["name"]), :ob, nothing, nothing))
     end
@@ -79,7 +82,7 @@ end
 
 _ob_type(kind::Symbol) = _basic(kind == :ob ? "Entity" : "AttrType")
 
-function _mor_type(kind::Symbol, obkinds::AbstractDict{Symbol,Symbol}, dom::Symbol)
+function _mor_type(kind::Symbol, obkinds::AbstractDict{Symbol, Symbol}, dom::Symbol)
     kind == :attr && return _basic("Attr")
     return _hom_type(obkinds[dom] == :ob ? "Entity" : "AttrType")
 end
@@ -97,50 +100,70 @@ for attribute types, and `"morGenerators"`, a list of
 [`catcolab_uuid`](@ref)`(name, kind, generator)`. Export-only; CatColab does not yet
 have a Bayesian-network theory.
 """
-function catcolab_model(schema; name::AbstractString="SchBayesNet")
+function catcolab_model(schema; name::AbstractString = "SchBayesNet")
     gens = _schema_generators(schema)
-    obkinds = Dict{Symbol,Symbol}(g[1] => g[2] for g in gens if g[2] in (:ob, :attrtype))
-    ids = Dict{Symbol,String}(g[1] => catcolab_uuid(name,
-                                                    g[2] in (:ob, :attrtype) ? "ob" : "mor",
-                                                    g[1]) for g in gens)
+    obkinds = Dict{Symbol, Symbol}(g[1] => g[2] for g in gens if g[2] in (:ob, :attrtype))
+    ids = Dict{Symbol, String}(
+        g[1] => catcolab_uuid(
+            name,
+            g[2] in (:ob, :attrtype) ? "ob" : "mor",
+            g[1]
+        ) for g in gens
+    )
     obs = Any[]
     mors = Any[]
     for (g, kind, d, c) in gens
         if kind in (:ob, :attrtype)
-            push!(obs,
-                  OrderedDict{String,Any}("id" => ids[g], "label" => [string(g)],
-                                          "obType" => _ob_type(kind)))
+            push!(
+                obs,
+                OrderedDict{String, Any}(
+                    "id" => ids[g], "label" => [string(g)],
+                    "obType" => _ob_type(kind)
+                )
+            )
         else
-            push!(mors,
-                  OrderedDict{String,Any}("id" => ids[g], "label" => [string(g)],
-                                          "morType" => _mor_type(kind, obkinds, d),
-                                          "dom" => _basic(ids[d]), "cod" => _basic(ids[c])))
+            (d === nothing || c === nothing) &&
+                throw(ArgumentError("morphism generator :$g is missing domain or codomain"))
+            push!(
+                mors,
+                OrderedDict{String, Any}(
+                    "id" => ids[g], "label" => [string(g)],
+                    "morType" => _mor_type(kind, obkinds, d),
+                    "dom" => _basic(ids[d]), "cod" => _basic(ids[c])
+                )
+            )
         end
     end
-    return OrderedDict{String,Any}("obGenerators" => obs, "morGenerators" => mors)
+    return OrderedDict{String, Any}("obGenerators" => obs, "morGenerators" => mors)
 end
 
-function _formal_cell(name::AbstractString, kind::AbstractString, gen::AbstractString,
-                      content)
+function _formal_cell(
+        name::AbstractString, kind::AbstractString, gen::AbstractString,
+        content
+    )
     id = catcolab_uuid(name, "cell", kind, gen)
-    return id => OrderedDict{String,Any}("tag" => "formal", "id" => id,
-                                         "content" => content)
+    return id => OrderedDict{String, Any}(
+        "tag" => "formal", "id" => id,
+        "content" => content
+    )
 end
 
 function _document(type::AbstractString, name::AbstractString, cells; extra...)
-    contents = OrderedDict{String,Any}()
+    contents = OrderedDict{String, Any}()
     order = String[]
     for (id, cell) in cells
         contents[id] = cell
         push!(order, id)
     end
-    doc = OrderedDict{String,Any}("type" => type, "name" => String(name))
+    doc = OrderedDict{String, Any}("type" => type, "name" => String(name))
     for (k, v) in extra
         doc[string(k)] = v
     end
     doc["version"] = "1"
-    doc["notebook"] = OrderedDict{String,Any}("cellContents" => contents,
-                                              "cellOrder" => order)
+    doc["notebook"] = OrderedDict{String, Any}(
+        "cellContents" => contents,
+        "cellOrder" => order
+    )
     return doc
 end
 
@@ -174,22 +197,26 @@ julia> parse_catcolab_schema(doc) == BayesianNetworks.acset_schema(BayesNet())
 true
 ```
 """
-function catcolab_schema_document(schema; name::AbstractString="SchBayesNet")
-    model = catcolab_model(schema; name=name)
-    cells = Pair{String,Any}[]
+function catcolab_schema_document(schema; name::AbstractString = "SchBayesNet")
+    model = catcolab_model(schema; name = name)
+    cells = Pair{String, Any}[]
     for ob in model["obGenerators"]
-        content = OrderedDict{String,Any}("tag" => "object", "name" => only(ob["label"]),
-                                          "id" => ob["id"], "obType" => ob["obType"])
+        content = OrderedDict{String, Any}(
+            "tag" => "object", "name" => only(ob["label"]),
+            "id" => ob["id"], "obType" => ob["obType"]
+        )
         push!(cells, _formal_cell(name, "object", only(ob["label"]), content))
     end
     for mor in model["morGenerators"]
-        content = OrderedDict{String,Any}("tag" => "morphism",
-                                          "name" => only(mor["label"]), "id" => mor["id"],
-                                          "morType" => mor["morType"], "dom" => mor["dom"],
-                                          "cod" => mor["cod"])
+        content = OrderedDict{String, Any}(
+            "tag" => "morphism",
+            "name" => only(mor["label"]), "id" => mor["id"],
+            "morType" => mor["morType"], "dom" => mor["dom"],
+            "cod" => mor["cod"]
+        )
         push!(cells, _formal_cell(name, "morphism", only(mor["label"]), content))
     end
-    return _document("model", name, cells; theory="simple-schema")
+    return _document("model", name, cells; theory = "simple-schema")
 end
 
 # Reading documents back
@@ -236,20 +263,30 @@ end
 # `(id, label, kind, dom_id, cod_id)`. A missing key is a `FormatError`.
 function _generators(doc)
     document = _as_document(doc)
-    return _decoding(() -> _read_generators(document), _SHAPE_ERRORS,
-                     "the CatColab document")
+    return _decoding(
+        () -> _read_generators(document), _SHAPE_ERRORS,
+        "the CatColab document"
+    )
 end
 
 function _read_generators(doc)
     if _hasfield(doc, "obGenerators")
-        obs = [(_str(o, "id"), _label(o),
-                _str(_field(o, "obType"), "content"), nothing, nothing)
-               for o in _as_array(_field(doc, "obGenerators"), "obGenerators")]
-        mors = [(_str(m, "id"), _label(m),
-                 _mor_kind(_field(m, "morType")),
-                 _str(_field(m, "dom"), "content"),
-                 _str(_field(m, "cod"), "content"))
-                for m in _as_array(_field(doc, "morGenerators"), "morGenerators")]
+        obs = [
+            (
+                _str(o, "id"), _label(o),
+                _str(_field(o, "obType"), "content"), nothing, nothing,
+            )
+                for o in _as_array(_field(doc, "obGenerators"), "obGenerators")
+        ]
+        mors = [
+            (
+                _str(m, "id"), _label(m),
+                _mor_kind(_field(m, "morType")),
+                _str(_field(m, "dom"), "content"),
+                _str(_field(m, "cod"), "content"),
+            )
+                for m in _as_array(_field(doc, "morGenerators"), "morGenerators")
+        ]
         return vcat(obs, mors)
     end
     _hasfield(doc, "notebook") ||
@@ -260,15 +297,23 @@ function _read_generators(doc)
     for j in _judgments(doc)
         tag = _str(j, "tag")
         if tag == "object"
-            push!(gens,
-                  (_str(j, "id"), _name(j, "name"),
-                   _str(_field(j, "obType"), "content"), nothing, nothing))
+            push!(
+                gens,
+                (
+                    _str(j, "id"), _name(j, "name"),
+                    _str(_field(j, "obType"), "content"), nothing, nothing,
+                )
+            )
         elseif tag == "morphism"
-            push!(gens,
-                  (_str(j, "id"), _name(j, "name"),
-                   _mor_kind(_field(j, "morType")),
-                   _str(_field(j, "dom"), "content"),
-                   _str(_field(j, "cod"), "content")))
+            push!(
+                gens,
+                (
+                    _str(j, "id"), _name(j, "name"),
+                    _mor_kind(_field(j, "morType")),
+                    _str(_field(j, "dom"), "content"),
+                    _str(_field(j, "cod"), "content"),
+                )
+            )
         else
             throw(FormatError("unsupported model judgment \"$tag\""))
         end
@@ -295,9 +340,9 @@ of another shape, text that is not JSON, a document with a missing key and a JSO
 of the wrong type are a [`FormatError`](@ref) (ADR 0015).
 """
 function parse_catcolab_schema(doc)
-    names = Dict{String,Symbol}()
-    obs, attrtypes_, homs_, attrs_ = Symbol[], Symbol[], Tuple{Symbol,Symbol,Symbol}[],
-                                     Tuple{Symbol,Symbol,Symbol}[]
+    names = Dict{String, Symbol}()
+    obs, attrtypes_, homs_, attrs_ = Symbol[], Symbol[], Tuple{Symbol, Symbol, Symbol}[],
+        Tuple{Symbol, Symbol, Symbol}[]
     for (id, label, kind, d, c) in _generators(doc)
         names[id] = Symbol(label)
         if d === nothing
@@ -323,7 +368,7 @@ end
 
 # Identifiers of the objects and morphisms of a schema document, by name.
 function _schema_ids(doc)
-    ids = Dict{Symbol,String}()
+    ids = Dict{Symbol, String}()
     for (id, label, _, _, _) in _generators(doc)
         ids[Symbol(label)] = id
     end
@@ -335,12 +380,16 @@ end
 function _part_label(bn::AbstractBayesNet, ob::Symbol, p::Int)
     ob == :Variable && return string(variable_name(bn, p))
     ob == :State &&
-        return string(variable_name(bn, subpart(bn, p, :state_variable)), ".",
-                      subpart(bn, p, :state_name))
+        return string(
+        variable_name(bn, subpart(bn, p, :state_variable)), ".",
+        subpart(bn, p, :state_name)
+    )
     ob == :Mechanism && return string(mechanism_name(bn, p))
     ob == :Input &&
-        return string(mechanism_name(bn, subpart(bn, p, :input_mechanism)), ".",
-                      subpart(bn, p, :input_position))
+        return string(
+        mechanism_name(bn, subpart(bn, p, :input_mechanism)), ".",
+        subpart(bn, p, :input_position)
+    )
     return string(ob, p)
 end
 
@@ -362,24 +411,28 @@ CatColab assigned to the uploaded schema document. Export-only.
 schema document without an object or morphism of the network's schema, or without a
 `"name"`, is a [`FormatError`](@ref) as well.
 """
-function catcolab_instance_document(bn::AbstractBayesNet, schema_doc;
-                                    name::AbstractString="BayesNet instance")
-    validate(bn; unique_names=true)
+function catcolab_instance_document(
+        bn::AbstractBayesNet, schema_doc;
+        name::AbstractString = "BayesNet instance"
+    )
+    validate(bn; unique_names = true)
     schema_doc = _as_document(schema_doc)
     ids = _schema_ids(schema_doc)
     S = acset_schema(bn)
     for o in objects(S)
         haskey(ids, o) || throw(FormatError("the schema document has no object $o"))
     end
-    part_ids = Dict{Tuple{Symbol,Int},String}()
-    cells = Pair{String,Any}[]
+    part_ids = Dict{Tuple{Symbol, Int}, String}()
+    cells = Pair{String, Any}[]
     for ob in objects(S), p in parts(bn, ob)
         label = _part_label(bn, ob, p)
         id = catcolab_uuid(name, "part", ob, p)
         part_ids[(ob, p)] = id
-        content = OrderedDict{String,Any}("tag" => "object", "name" => label, "id" => id,
-                                          "obType" => _basic("Entity"),
-                                          "over" => _basic(ids[ob]))
+        content = OrderedDict{String, Any}(
+            "tag" => "object", "name" => label, "id" => id,
+            "obType" => _basic("Entity"),
+            "over" => _basic(ids[ob])
+        )
         push!(cells, _formal_cell(name, "object", "$ob/$p", content))
     end
     for (f, d, c) in homs(S)
@@ -387,24 +440,32 @@ function catcolab_instance_document(bn::AbstractBayesNet, schema_doc;
         for p in parts(bn, d)
             q = subpart(bn, p, f)
             id = catcolab_uuid(name, "hom", f, p)
-            content = OrderedDict{String,Any}("tag" => "morphism", "name" => "", "id" => id,
-                                              "morType" => _hom_type("Entity"),
-                                              "over" => _basic(ids[f]),
-                                              "dom" => _basic(part_ids[(d, p)]),
-                                              "cod" => _basic(part_ids[(c, q)]))
+            content = OrderedDict{String, Any}(
+                "tag" => "morphism", "name" => "", "id" => id,
+                "morType" => _hom_type("Entity"),
+                "over" => _basic(ids[f]),
+                "dom" => _basic(part_ids[(d, p)]),
+                "cod" => _basic(part_ids[(c, q)])
+            )
             push!(cells, _formal_cell(name, "morphism", "$f/$p", content))
         end
     end
-    link = OrderedDict{String,Any}("_id" => catcolab_uuid(_document_name(schema_doc),
-                                                          "document"),
-                                   "_version" => nothing, "_server" => nothing,
-                                   "type" => "diagram-in")
-    return _document("diagram", name, cells; diagramIn=link)
+    link = OrderedDict{String, Any}(
+        "_id" => catcolab_uuid(
+            _document_name(schema_doc),
+            "document"
+        ),
+        "_version" => nothing, "_server" => nothing,
+        "type" => "diagram-in"
+    )
+    return _document("diagram", name, cells; diagramIn = link)
 end
 
 function _document_name(doc)
-    return _decoding(() -> _str(_as_document(doc), "name"), _SHAPE_ERRORS,
-                     "the CatColab schema document")
+    return _decoding(
+        () -> _str(_as_document(doc), "name"), _SHAPE_ERRORS,
+        "the CatColab schema document"
+    )
 end
 
 # Markov presentations
@@ -426,14 +487,20 @@ variable (in part order) and one generator per mechanism with its inputs in
 CatColab. Inverse: [`parse_presentation_json`](@ref).
 """
 function presentation_json(bn::AbstractBayesNet)
-    objs = [(name=string(variable_name(bn, v)), states=string.(states(bn, v)))
-            for v in variables(bn)]
-    gens = [(name=string(mechanism_name(bn, mech)),
-             dom=[string(variable_name(bn, p)) for p in inputs(bn, mech)],
-             cod=[string(variable_name(bn, target(bn, mech)))],
-             kernel_ref=StructTypes.lower(_set_kernel_ref(bn, mech)))
-            for mech in mechanisms(bn)]
-    return JSON3.write((format=PRESENTATION_FORMAT, objects=objs, generators=gens))
+    objs = [
+        (name = string(variable_name(bn, v)), states = string.(states(bn, v)))
+            for v in variables(bn)
+    ]
+    gens = [
+        (
+            name = string(mechanism_name(bn, mech)),
+            dom = [string(variable_name(bn, p)) for p in inputs(bn, mech)],
+            cod = [string(variable_name(bn, target(bn, mech)))],
+            kernel_ref = StructTypes.lower(_set_kernel_ref(bn, mech)),
+        )
+            for mech in mechanisms(bn)
+    ]
+    return JSON3.write((format = PRESENTATION_FORMAT, objects = objs, generators = gens))
 end
 presentation_json(m::BayesModel) = presentation_json(syntax(m))
 
@@ -455,18 +522,24 @@ function parse_presentation_json(str::AbstractString)
     return _decoding(_SHAPE_ERRORS, "the presentation document") do
         bn = BayesNet()
         for o in _as_array(_field(obj, "objects"), "objects")
-            add_variable!(bn, _as_symbol(_field(o, "name"), "name");
-                          states=_as_symbols(_field(o, "states"), "states"))
+            add_variable!(
+                bn, _as_symbol(_field(o, "name"), "name");
+                states = _as_symbols(_field(o, "states"), "states")
+            )
         end
         for g in _as_array(_field(obj, "generators"), "generators")
             gname = _name(g, "name")
             cod = _as_symbols(_field(g, "cod"), "cod")
             length(cod) == 1 ||
                 throw(FormatError("generator $gname must have exactly one codomain object"))
-            add_mechanism!(bn, only(cod); inputs=_as_symbols(_field(g, "dom"), "dom"),
-                           name=Symbol(gname),
-                           kernel_ref=_decode_ref(_field(g, "kernel_ref"),
-                                                  "generator $gname"))
+            add_mechanism!(
+                bn, only(cod); inputs = _as_symbols(_field(g, "dom"), "dom"),
+                name = Symbol(gname),
+                kernel_ref = _decode_ref(
+                    _field(g, "kernel_ref"),
+                    "generator $gname"
+                )
+            )
         end
         return bn
     end

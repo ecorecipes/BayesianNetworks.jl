@@ -16,8 +16,10 @@ Parallel inputs from the same variable to the same mechanism collapse to one edg
 function variable_graph(bn::AbstractBayesNet)
     g = SimpleDiGraph{Int}(nparts(bn, :Variable))
     for i in parts(bn, :Input)
-        add_edge!(g, subpart(bn, i, :input_variable),
-                  subpart(bn, subpart(bn, i, :input_mechanism), :target))
+        add_edge!(
+            g, subpart(bn, i, :input_variable),
+            subpart(bn, subpart(bn, i, :input_mechanism), :target)
+        )
     end
     return g
 end
@@ -34,7 +36,7 @@ function _kahn(bn::AbstractBayesNet)
         push!(succ[s], t)
         indegree[t] += 1
     end
-    ready = sort!(findall(==(0), indegree); rev=true)
+    ready = sort!(findall(==(0), indegree); rev = true)
     order = Int[]
     while !isempty(ready)
         v = pop!(ready)
@@ -43,7 +45,7 @@ function _kahn(bn::AbstractBayesNet)
             indegree[t] -= 1
             if indegree[t] == 0
                 push!(ready, t)
-                sort!(ready; rev=true)
+                sort!(ready; rev = true)
             end
         end
     end
@@ -83,7 +85,7 @@ account.
 """
 function moral_graph(bn::AbstractBayesNet)
     g = SimpleGraph{Int}(nparts(bn, :Variable))
-    seen = Set{Tuple{Int,Int}}()
+    seen = Set{Tuple{Int, Int}}()
     link! = (a, b) -> begin
         a == b && return
         key = minmax(a, b)
@@ -112,7 +114,7 @@ function _dag_adjacency(bn::AbstractBayesNet)
     n = nparts(bn, :Variable)
     pa = [Int[] for _ in 1:n]
     ch = [Int[] for _ in 1:n]
-    seen = Set{Tuple{Int,Int}}()
+    seen = Set{Tuple{Int, Int}}()
     for i in parts(bn, :Input)
         u = subpart(bn, i, :input_variable)
         v = subpart(bn, subpart(bn, i, :input_mechanism), :target)
@@ -140,12 +142,14 @@ function _resolve_single_var_id(bn::AbstractBayesNet, x::Integer)
     return v
 end
 
-function _resolve_var_ids(bn::AbstractBayesNet, x::Union{Symbol,Integer})
+function _resolve_var_ids(bn::AbstractBayesNet, x::Union{Symbol, Integer})
     return Int[_resolve_single_var_id(bn, x)]
 end
 
-function _resolve_var_ids(bn::AbstractBayesNet,
-                          xs::Union{AbstractVector,AbstractSet,Tuple})
+function _resolve_var_ids(
+        bn::AbstractBayesNet,
+        xs::Union{AbstractVector, AbstractSet, Tuple}
+    )
     out = Int[]
     seen = Set{Int}()
     for x in xs
@@ -158,8 +162,10 @@ function _resolve_var_ids(bn::AbstractBayesNet,
     return out
 end
 
-function _traverse_ids(adj::Vector{Vector{Int}}, starts::Vector{Int};
-                       include_self::Bool=false)
+function _traverse_ids(
+        adj::Vector{Vector{Int}}, starts::Vector{Int};
+        include_self::Bool = false
+    )
     n = length(adj)
     visited = falses(n)
     stack = Int[]
@@ -203,10 +209,10 @@ By default (`include_self = false`), returns proper ancestors reachable via a di
 of length at least 1 into some node in `nodes`. Pass `include_self = true` to include
 `nodes` themselves. Throws [`UnknownVariableError`](@ref) for an unknown variable name.
 """
-function ancestors(bn::AbstractBayesNet, nodes; include_self::Bool=false)
+function ancestors(bn::AbstractBayesNet, nodes; include_self::Bool = false)
     pa, _ = _dag_adjacency(bn)
     starts = _resolve_var_ids(bn, nodes)
-    ids = _traverse_ids(pa, starts; include_self=include_self)
+    ids = _traverse_ids(pa, starts; include_self = include_self)
     return Symbol[variable_name(bn, v) for v in ids]
 end
 
@@ -221,10 +227,10 @@ By default (`include_self = false`), returns proper descendants reachable via a 
 path of length at least 1 from some node in `nodes`. Pass `include_self = true` to include
 `nodes` themselves. Throws [`UnknownVariableError`](@ref) for an unknown variable name.
 """
-function descendants(bn::AbstractBayesNet, nodes; include_self::Bool=false)
+function descendants(bn::AbstractBayesNet, nodes; include_self::Bool = false)
     _, ch = _dag_adjacency(bn)
     starts = _resolve_var_ids(bn, nodes)
-    ids = _traverse_ids(ch, starts; include_self=include_self)
+    ids = _traverse_ids(ch, starts; include_self = include_self)
     return Symbol[variable_name(bn, v) for v in ids]
 end
 
@@ -258,8 +264,10 @@ function markov_blanket(bn::AbstractBayesNet, node)
 end
 
 # Exact Bayes-Ball / Koller-Friedman Algorithm 3.1 (Reachable) on adjacency lists `pa`, `ch`.
-function _d_separated_adj(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
-                          xs::Vector{Int}, ys::Vector{Int}, zs::Vector{Int})
+function _d_separated_adj(
+        pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
+        xs::Vector{Int}, ys::Vector{Int}, zs::Vector{Int}
+    )
     (isempty(xs) || isempty(ys)) && return true
     n = length(pa)
     in_z = falses(n)
@@ -278,7 +286,7 @@ function _d_separated_adj(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
 
     # Phase I: mark Z and all ancestors of Z (nodes that can activate a collider).
     anc_z = falses(n)
-    for v in _traverse_ids(pa, zs; include_self=true)
+    for v in _traverse_ids(pa, zs; include_self = true)
         anc_z[v] = true
     end
 
@@ -287,7 +295,7 @@ function _d_separated_adj(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
     # dir == false => :down (arrived from parent)
     visited_up = falses(n)
     visited_down = falses(n)
-    queue = Tuple{Int,Bool}[]
+    queue = Tuple{Int, Bool}[]
     for x in xs
         in_z[x] && continue
         in_y[x] && return false
@@ -372,7 +380,7 @@ julia> d_separated(bn, :Climate, :Occupancy, :Vegetation)
 true
 ```
 """
-function d_separated(bn::AbstractBayesNet, X, Y, Z=Symbol[])
+function d_separated(bn::AbstractBayesNet, X, Y, Z = Symbol[])
     topological_order(bn)  # checks acyclicity (throws CyclicBayesNetError if cyclic)
     pa, ch = _dag_adjacency(bn)
     xs = _resolve_var_ids(bn, X)

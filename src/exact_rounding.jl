@@ -15,7 +15,7 @@ function _dyadic(x::Float64)
 end
 
 function _rational_exponent(n::BigInt, d::BigInt)
-    exponent = ndigits(n; base=2) - ndigits(d; base=2)
+    exponent = ndigits(n; base = 2) - ndigits(d; base = 2)
     below = exponent >= 0 ? n < (d << exponent) : (n << -exponent) < d
     return below ? exponent - 1 : exponent
 end

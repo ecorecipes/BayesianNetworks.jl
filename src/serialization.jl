@@ -58,7 +58,7 @@ _decoding_message(e) = first(split(sprint(showerror, e), '\n'))
 function _decoding_message(e::_JSONShapeError)
     return "\"$(e.key)\" must be $(e.expected), got $(_json_kind(e.value))"
 end
-const _SHAPE_ERRORS = Union{KeyError,_JSONShapeError}
+const _SHAPE_ERRORS = Union{KeyError, _JSONShapeError}
 
 function _json_kind(x)
     x === nothing && return "null"
@@ -87,7 +87,7 @@ function _as_float(v, key)
 end
 function _as_int(v, key)
     ok = v isa Real && !(v isa Bool) && isfinite(v) && isinteger(v) &&
-         typemin(Int) <= v <= typemax(Int)
+        typemin(Int) <= v <= typemax(Int)
     ok || throw(_JSONShapeError(string(key), "an integer", v))
     return Int(v)
 end
@@ -132,7 +132,7 @@ struct _JSONKey
     hash::UInt64
     first::Int
     last::Int
-    text::Union{Nothing,String}
+    text::Union{Nothing, String}
 end
 
 function _fnv1a(bytes)
@@ -145,7 +145,7 @@ end
 
 function _key_bytes(bytes, k::_JSONKey)
     return k.text === nothing ? view(bytes, (k.first):(k.last)) :
-           codeunits(k.text)
+        codeunits(k.text)
 end
 
 # The class of a byte for `_check_json_text`: 1 a quote, 2 an opening bracket, 3 a closing
@@ -163,7 +163,7 @@ function _check_json_text(bytes::AbstractVector{UInt8})
     object = Bool[]                       # per open container: whether it is an object
     opened = Int[]                        # per open container: the index of its bracket
     first_key = Int[]                     # per open container: its first entry in `keys`
-    sets = Union{Nothing,Set{UInt64}}[]   # per open object of many keys: their hashes
+    sets = Union{Nothing, Set{UInt64}}[]   # per open object of many keys: their hashes
     keys = _JSONKey[]                     # the keys of the open objects, outermost first
     in_object = false                     # the innermost open container is an object
     key_next = false                      # in an object, the next string is a key
@@ -207,8 +207,10 @@ end
 function _add_json_key!(keys, sets, object, opened, first_key, bytes, i::Int, j::Int)
     raw = view(bytes, (i + 1):(j - 1))
     text = UInt8('\\') in raw ?
-           _decoding(() -> JSON3.read(bytes[i:j], String), ArgumentError,
-                     "the text is not JSON") : nothing
+        _decoding(
+            () -> JSON3.read(bytes[i:j], String), ArgumentError,
+            "the text is not JSON"
+        ) : nothing
     key = _JSONKey(_fnv1a(text === nothing ? raw : codeunits(text)), i + 1, j - 1, text)
     start = first_key[end]
     set = sets[end]
@@ -216,8 +218,14 @@ function _add_json_key!(keys, sets, object, opened, first_key, bytes, i::Int, j:
         for k in start:length(keys)
             other = keys[k]
             other.hash == key.hash && _key_bytes(bytes, other) == _key_bytes(bytes, key) &&
-                throw(FormatError(_repeated_key_message(bytes, key, object, opened,
-                                                        first_key, keys)))
+                throw(
+                FormatError(
+                    _repeated_key_message(
+                        bytes, key, object, opened,
+                        first_key, keys
+                    )
+                )
+            )
         end
     end
     push!(keys, key)
@@ -253,7 +261,7 @@ function _repeated_key_message(bytes, key::_JSONKey, object, opened, first_key, 
         end
     end
     return "the key \"$name\" appears more than once in the object at $path " *
-           "(arrays are numbered from 1)"
+        "(arrays are numbered from 1)"
 end
 
 # The one-based index, in the array whose bracket is at `from`, of the element that starts
@@ -290,9 +298,11 @@ end
 # the next delimiter, and its text has no character that needs escaping. A token outside a
 # string that is not `true`, `false`, `null` or punctuation is a number. The scan stops at
 # the end of the `"acset"` value; a key is compared unescaped.
-const _JSON_NUMBER_ENDS = (UInt8(','), UInt8(']'), UInt8('}'), UInt8(':'), UInt8('['),
-                           UInt8('{'), UInt8('"'), UInt8(' '), UInt8('\t'), UInt8('\n'),
-                           UInt8('\r'))
+const _JSON_NUMBER_ENDS = (
+    UInt8(','), UInt8(']'), UInt8('}'), UInt8(':'), UInt8('['),
+    UInt8('{'), UInt8('"'), UInt8(' '), UInt8('\t'), UInt8('\n'),
+    UInt8('\r'),
+)
 function _json_number_spellings(str::AbstractString)
     bytes = codeunits(String(str))
     numbers = String[]
@@ -343,7 +353,7 @@ function _json_number_spellings(str::AbstractString)
             i = j
         end
     end
-    return (acset=_NumberSpellings(numbers),)
+    return (acset = _NumberSpellings(numbers),)
 end
 
 # The index of the quote that closes the string opening at `i`.
@@ -377,7 +387,7 @@ end
 
 function _spelled(x, numbers::Vector{String}, next::Ref{Int})
     if x isa AbstractDict
-        out = OrderedDict{Symbol,Any}()
+        out = OrderedDict{Symbol, Any}()
         for (k, v) in x
             out[Symbol(k)] = _spelled(v, numbers, next)
         end
@@ -401,7 +411,7 @@ end
 # this reader does not.
 _is_integer_literal(s) = s isa AbstractString && occursin(r"^-?(0|[1-9][0-9]*)$", s)
 function _decode_ref(x, what)
-    return _decoding(() -> _kernel_ref_from(x), Union{ArgumentError,_SHAPE_ERRORS}, what)
+    return _decoding(() -> _kernel_ref_from(x), Union{ArgumentError, _SHAPE_ERRORS}, what)
 end
 function _decode_time(t, what)
     t isa AbstractString ||
@@ -411,11 +421,13 @@ end
 
 # FiniteKernels' exception types, which a kernel record reaches through `FiniteAxis`,
 # `FiniteSpace` and `FiniteKernel`.
-const _FINITE_KERNELS_ERRORS = Union{FiniteKernels.InvalidAxisError,
-                                     FiniteKernels.KernelShapeError,
-                                     FiniteKernels.KernelEntryError,
-                                     FiniteKernels.KernelNormalizationError,
-                                     FiniteKernels.SpaceMismatchError}
+const _FINITE_KERNELS_ERRORS = Union{
+    FiniteKernels.InvalidAxisError,
+    FiniteKernels.KernelShapeError,
+    FiniteKernels.KernelEntryError,
+    FiniteKernels.KernelNormalizationError,
+    FiniteKernels.SpaceMismatchError,
+}
 
 """
     json_bayesnet(bn) -> String
@@ -426,8 +438,12 @@ the ACSets.jl JSON representation. [`KernelRef`](@ref) attributes are written as
 objects with a `"type"` discriminator. Inverse of [`parse_json_bayesnet`](@ref).
 """
 function json_bayesnet(bn::AbstractBayesNet)
-    return JSON3.write((format=JSON_FORMAT, schema_version=JSON_SCHEMA_VERSION,
-                        acset=generate_json_acset(bn)))
+    return JSON3.write(
+        (
+            format = JSON_FORMAT, schema_version = JSON_SCHEMA_VERSION,
+            acset = generate_json_acset(bn),
+        )
+    )
 end
 
 """
@@ -459,15 +475,15 @@ These are the rules of the proved Lean decoder
 still describe an invalid network, such as a cycle or repeated input positions:
 [`validate`](@ref) reports those.
 """
-function parse_json_bayesnet(str::AbstractString; type::Type{<:AbstractBayesNet}=BayesNet)
+function parse_json_bayesnet(str::AbstractString; type::Type{<:AbstractBayesNet} = BayesNet)
     return _parse_envelope(_read_json(str), str, type)
 end
 
 # `obj` is `_read_json(str)`; `str` gives the spellings of the numbers of its `"acset"`
 # body.
 function _parse_envelope(obj, str, type)
-    _check_envelope(obj, (:format, :schema_version, :acset))
-    return _parse_acset(type, obj[:acset], _json_number_spellings(str)[:acset])
+    dict = _check_envelope(obj, (:format, :schema_version, :acset))
+    return _parse_acset(type, dict[:acset], _json_number_spellings(str)[:acset])
 end
 
 function _check_envelope(obj, keys)
@@ -479,7 +495,7 @@ function _check_envelope(obj, keys)
         throw(FormatError("format is \"$(obj[:format])\", expected \"$JSON_FORMAT\""))
     obj[:schema_version] == JSON_SCHEMA_VERSION ||
         throw(FormatError("schema_version is \"$(obj[:schema_version])\", expected \"$JSON_SCHEMA_VERSION\""))
-    return nothing
+    return obj
 end
 
 # The `"acset"` body: checked against the schema of `type` (`_check_acset_body`), then read
@@ -496,8 +512,12 @@ function _parse_acset(type, body, spellings)
         return parse_json_acset(type, body)
     catch e
         e isa InterruptException && rethrow()
-        throw(FormatError("the \"acset\" body is not a valid $(nameof(type)): " *
-                          _decoding_message(e)))
+        throw(
+            FormatError(
+                "the \"acset\" body is not a valid $(nameof(type)): " *
+                    _decoding_message(e)
+            )
+        )
     end
 end
 
@@ -527,7 +547,7 @@ end
 
 # The kind of a column of each attribute type, as the Lean decoder's `ColumnKind`; `"_id"`
 # is `:id` and a hom is `:hom`.
-const _ATTRTYPE_COLUMN_KINDS = (Label=:label, Position=:position, Ref=:ref)
+const _ATTRTYPE_COLUMN_KINDS = (Label = :label, Position = :position, Ref = :ref)
 
 function _attrtype_column_kind(T::Symbol)
     haskey(_ATTRTYPE_COLUMN_KINDS, T) && return _ATTRTYPE_COLUMN_KINDS[T]
@@ -537,7 +557,7 @@ end
 # The columns of the rows of object `ob` of schema `S`, in schema order: name => (kind,
 # codomain).
 function _json_columns(S, ob::Symbol)
-    cols = OrderedDict{Symbol,Tuple{Symbol,Symbol}}(:_id => (:id, ob))
+    cols = OrderedDict{Symbol, Tuple{Symbol, Symbol}}(:_id => (:id, ob))
     for (f, d, c) in homs(S)
         d == ob && (cols[f] = (:hom, c))
     end
@@ -573,10 +593,12 @@ function _check_acset_body(type, body, spellings)
     end
     for T in ats
         n = length(_json_get(body, T))
-        n == 0 || fail("the attribute table \"$T\" must be empty, got " *
-                       (n == 1 ? "1 row" : "$n rows") * " (attribute variables are not read)")
+        n == 0 || fail(
+            "the attribute table \"$T\" must be empty, got " *
+                (n == 1 ? "1 row" : "$n rows") * " (attribute variables are not read)"
+        )
     end
-    nrows = Dict{Symbol,Int}(T => length(_json_get(body, T)) for T in obs)
+    nrows = Dict{Symbol, Int}(T => length(_json_get(body, T)) for T in obs)
     for T in obs
         cols = _json_columns(S, T)
         spelled_rows = _json_get(spellings, T)
@@ -617,7 +639,7 @@ function _column_problem(v, spelling, kind::Symbol, codom::Symbol, k::Int, nrows
         else
             int && 1 <= v <= typemax(Int) && return nothing
             return "must be a one-based position, an integer literal in 1:$(typemax(Int)), " *
-                   "got $got"
+                "got $got"
         end
     elseif kind === :label
         v isa AbstractString && return nothing
@@ -626,6 +648,11 @@ function _column_problem(v, spelling, kind::Symbol, codom::Symbol, k::Int, nrows
         return _kernel_ref_problem(v)
     end
 end
+
+const _KERNEL_REF_FIELDS = Dict{Symbol, Tuple{Vararg{Symbol}}}(
+    k => Tuple{Vararg{Symbol}}(fieldnames(T))
+        for (k, T) in pairs(_KERNEL_REF_TYPES)
+)
 
 # A `KernelRef` object as `StructTypes.lower` writes it: a string `"type"` naming one of
 # `_KERNEL_REF_TYPES`, and one string per field of that type, with no other key (the Lean
@@ -637,14 +664,14 @@ function _kernel_ref_problem(v)
     ty = _json_get(v, :type)
     ty isa AbstractString ||
         return "must be a KernelRef object whose \"type\" is a string, got $(_json_kind(ty))"
-    T = get(_KERNEL_REF_TYPES, Symbol(ty), nothing)
-    T === nothing && return "has the unknown KernelRef type \"$ty\""
-    expected = (:type, fieldnames(T)...)
+    fields = get(_KERNEL_REF_FIELDS, Symbol(ty), nothing)
+    fields === nothing && return "has the unknown KernelRef type \"$ty\""
+    expected = (:type, fields...)
     Set(ks) == Set(expected) && length(ks) == length(expected) ||
         return "must be a $ty object with exactly the keys " *
-               join(("\"$f\"" for f in expected), ", ") * ", got " *
-               join(("\"$f\"" for f in ks), ", ")
-    for f in fieldnames(T)
+        join(("\"$f\"" for f in expected), ", ") * ", got " *
+        join(("\"$f\"" for f in ks), ", ")
+    for f in fields
         x = _json_get(v, f)
         x isa AbstractString ||
             return "must be a $ty whose \"$f\" is a string, got $(_json_kind(x))"
@@ -676,7 +703,7 @@ that is not JSON, a wrong envelope, or an `"acset"` body with a missing or unkno
 or column or a value of the wrong JSON type or range; the message names the table, row
 and column. A missing file is Base's `SystemError`.
 """
-function read_json_bayesnet(path::AbstractString; type::Type{<:AbstractBayesNet}=BayesNet)
+function read_json_bayesnet(path::AbstractString; type::Type{<:AbstractBayesNet} = BayesNet)
     str = read(path, String)
     return _parse_envelope(_read_json(str), str, type)
 end
@@ -691,32 +718,42 @@ type `T`, of a schema such as [`SchBayesNet`](@ref), or of a Catlab schema
 presentation. This is the object compared against the schema emitted by the Lean
 project in `proofs/schemas/`.
 """
-function schema_json(::Type{T}) where {T<:AbstractVariableSpace}
+function schema_json(::Type{T}) where {T <: AbstractVariableSpace}
     return generate_json_acset_schema(acset_schema(T()))
 end
 schema_json(S::Schema) = generate_json_acset_schema(S)
-schema_json(pres::Presentation) = generate_json_acset_schema(pres)
+function schema_json(pres::Presentation)
+    hasmethod(generate_json_acset_schema, Tuple{typeof(pres)}) ||
+        throw(ArgumentError("schema_json(::Presentation) requires a Catlab extension defining ACSets.generate_json_acset_schema(::Presentation); pass an ACSets.Schema or ACSet type instead"))
+    return Base.invokelatest(generate_json_acset_schema, pres)
+end
 
 # Models with semantics
 #######################
 
-_json_axis(a::FiniteAxis) = (name=String(a.name), labels=String.(a.labels))
+_json_axis(a::FiniteAxis) = (name = String(a.name), labels = String.(a.labels))
 _json_space(X::FiniteSpace) = [_json_axis(a) for a in factors(X)]
 
 function _json_kernel(ref::KernelRef, k::FiniteKernel)
-    return (ref=StructTypes.lower(ref), dom=_json_space(k.dom), codom=_json_space(k.codom),
-            size=collect(size(k.table)), table=vec(Float64.(k.table)))
+    return (
+        ref = StructTypes.lower(ref), dom = _json_space(k.dom), codom = _json_space(k.codom),
+        size = collect(size(k.table)), table = vec(Float64.(k.table)),
+    )
 end
 
-function _json_record(r::Union{MechanismRecord,Nothing})
+function _json_record(r::Union{MechanismRecord, Nothing})
     r === nothing && return nothing
-    return (name=String(r.name), kernel_ref=StructTypes.lower(r.kernel_ref),
-            inputs=String.(r.inputs))
+    return (
+        name = String(r.name), kernel_ref = StructTypes.lower(r.kernel_ref),
+        inputs = String.(r.inputs),
+    )
 end
 
 function _json_event(e::ModelEvent)
-    return (kind=String(e.kind), target=String(e.target), removed=_json_record(e.removed),
-            added=_json_record(e.added), note=e.note, time=string(e.time))
+    return (
+        kind = String(e.kind), target = String(e.target), removed = _json_record(e.removed),
+        added = _json_record(e.added), note = e.note, time = string(e.time),
+    )
 end
 
 """
@@ -733,48 +770,62 @@ A [`ModelCard`](@ref) passed as `card` is written as a further `"card"` section 
 [`json_card`](@ref)) and read back by [`parse_json_card`](@ref); documents without one
 are read exactly as before, and the card never changes how the model itself is parsed.
 """
-function json_model(m::BayesModel; card::Union{Nothing,ModelCard}=nothing)
-    sp = Dict{String,Any}(String(x) => String.(only(factors(X)).labels)
-                          for (x, X) in m.spaces if X isa FiniteSpace && ndims(X) == 1)
+function json_model(m::BayesModel; card::Union{Nothing, ModelCard} = nothing)
+    sp = Dict{String, Any}(
+        String(x) => String.(only(factors(X)).labels)
+            for (x, X) in m.spaces if X isa FiniteSpace && ndims(X) == 1
+    )
     ks = [_json_kernel(r, k) for (r, k) in m.kernels if k isa FiniteKernel]
-    body = (format=JSON_FORMAT, schema_version=JSON_SCHEMA_VERSION,
-            acset=generate_json_acset(m.syntax),
-            semantics=(spaces=sp, kernels=ks),
-            evidence=Dict(String(k) => String(v) for (k, v) in m.evidence),
-            history=[_json_event(e) for e in m.history],
-            extras=_json_extras(m.extras))
-    return JSON3.write(card === nothing ? body :
-                       merge(body, (card=_json_card(card),)))
+    body = (
+        format = JSON_FORMAT, schema_version = JSON_SCHEMA_VERSION,
+        acset = generate_json_acset(m.syntax),
+        semantics = (spaces = sp, kernels = ks),
+        evidence = Dict(String(k) => String(v) for (k, v) in m.evidence),
+        history = [_json_event(e) for e in m.history],
+        extras = _json_extras(m.extras),
+    )
+    return JSON3.write(
+        card === nothing ? body :
+            merge(body, (card = _json_card(card),))
+    )
 end
 
 # The card as a JSON-ready named tuple; `json_card` wraps it in the same envelope as a
 # model so that a card can also travel on its own.
 function _json_card(c::ModelCard)
-    return (name=String(c.name), model_version=c.model_version,
-            schema_version=c.schema_version, decision_context=c.decision_context,
-            endpoint=c.endpoint, spatial_extent=c.spatial_extent,
-            temporal_extent=c.temporal_extent, graph_rationale=c.graph_rationale,
-            alternative_structures=c.alternative_structures,
-            variables=String.(c.variables),
-            states=Dict(String(x) => String.(st) for (x, st) in c.states),
-            state_definitions=Dict(String(x) => t for (x, t) in c.state_definitions),
-            mechanisms=String.(c.mechanisms),
-            kernel_refs=Dict(String(k) => StructTypes.lower(r)
-                             for (k, r) in c.kernel_refs),
-            provenance=Dict(String(k) => _json_provenance(p)
-                            for (k, p) in c.provenance),
-            elicitation_protocol=c.elicitation_protocol,
-            validation_summary=c.validation_summary,
-            validation_scores=Dict(String(k) => v for (k, v) in c.validation_scores),
-            intended_use=c.intended_use, limitations=c.limitations, license=c.license,
-            history=[_json_event(e) for e in c.history])
+    return (
+        name = String(c.name), model_version = c.model_version,
+        schema_version = c.schema_version, decision_context = c.decision_context,
+        endpoint = c.endpoint, spatial_extent = c.spatial_extent,
+        temporal_extent = c.temporal_extent, graph_rationale = c.graph_rationale,
+        alternative_structures = c.alternative_structures,
+        variables = String.(c.variables),
+        states = Dict(String(x) => String.(st) for (x, st) in c.states),
+        state_definitions = Dict(String(x) => t for (x, t) in c.state_definitions),
+        mechanisms = String.(c.mechanisms),
+        kernel_refs = Dict(
+            String(k) => StructTypes.lower(r)
+                for (k, r) in c.kernel_refs
+        ),
+        provenance = Dict(
+            String(k) => _json_provenance(p)
+                for (k, p) in c.provenance
+        ),
+        elicitation_protocol = c.elicitation_protocol,
+        validation_summary = c.validation_summary,
+        validation_scores = Dict(String(k) => v for (k, v) in c.validation_scores),
+        intended_use = c.intended_use, limitations = c.limitations, license = c.license,
+        history = [_json_event(e) for e in c.history],
+    )
 end
 
 function _json_provenance(p::ParameterProvenance)
-    return (source_type=String(p.source_type), citation=p.citation, dataset=p.dataset,
-            estimator=p.estimator, expert=p.expert,
-            timestamp=p.timestamp === nothing ? nothing : string(p.timestamp),
-            notes=p.notes)
+    return (
+        source_type = String(p.source_type), citation = p.citation, dataset = p.dataset,
+        estimator = p.estimator, expert = p.expert,
+        timestamp = p.timestamp === nothing ? nothing : string(p.timestamp),
+        notes = p.notes,
+    )
 end
 
 function _parse_provenance(p, what)
@@ -783,11 +834,13 @@ function _parse_provenance(p, what)
     source_type in SOURCE_TYPES ||
         throw(FormatError("$what: source_type :$source_type is not one of $(SOURCE_TYPES)"))
     ts = _ref_field(p, :timestamp)
-    return ParameterProvenance(; source_type, citation=str(:citation),
-                               dataset=str(:dataset),
-                               estimator=str(:estimator), expert=str(:expert),
-                               timestamp=ts === nothing ? nothing : _decode_time(ts, what),
-                               notes=str(:notes))
+    return ParameterProvenance(;
+        source_type, citation = str(:citation),
+        dataset = str(:dataset),
+        estimator = str(:estimator), expert = str(:expert),
+        timestamp = ts === nothing ? nothing : _decode_time(ts, what),
+        notes = str(:notes)
+    )
 end
 
 # The `"card"` section; the caller reports a missing key or a value of the wrong JSON type
@@ -796,43 +849,75 @@ function _parse_card(c)
     str(k) = _as_string(_ref_field(c, k), k)
     sym(k) = _as_symbol(_ref_field(c, k), k)
     object(k) = _as_object(_ref_field(c, k), k)
-    return ModelCard(; name=sym(:name), model_version=str(:model_version),
-                     schema_version=str(:schema_version),
-                     decision_context=str(:decision_context), endpoint=str(:endpoint),
-                     spatial_extent=str(:spatial_extent),
-                     temporal_extent=str(:temporal_extent),
-                     graph_rationale=str(:graph_rationale),
-                     alternative_structures=_as_strings(_ref_field(c,
-                                                                   :alternative_structures),
-                                                        :alternative_structures),
-                     variables=_as_symbols(_ref_field(c, :variables), :variables),
-                     states=Dict{Symbol,Vector{Symbol}}(Symbol(x) => _as_symbols(st,
-                                                                                 "states.$x")
-                                                        for (x, st) in object(:states)),
-                     state_definitions=Dict{Symbol,String}(Symbol(x) => _as_string(t,
-                                                                                   "state_definitions.$x")
-                                                           for (x, t) in
-                                                               object(:state_definitions)),
-                     mechanisms=_as_symbols(_ref_field(c, :mechanisms), :mechanisms),
-                     kernel_refs=Dict{Symbol,KernelRef}(Symbol(k) => _decode_ref(r,
-                                                                                 "the card, kernel_refs entry $k")
-                                                        for (k, r) in object(:kernel_refs)),
-                     provenance=Dict{Symbol,ParameterProvenance}(Symbol(k) => _parse_provenance(p,
-                                                                                                "the card, provenance of $k")
-                                                                 for (k, p) in
-                                                                     object(:provenance)),
-                     elicitation_protocol=str(:elicitation_protocol),
-                     validation_summary=str(:validation_summary),
-                     validation_scores=Dict{Symbol,Float64}(Symbol(k) => _as_float(v,
-                                                                                   "validation_scores.$k")
-                                                            for (k, v) in
-                                                                object(:validation_scores)),
-                     intended_use=str(:intended_use), limitations=str(:limitations),
-                     license=str(:license),
-                     history=ModelEvent[_parse_event(e, "the card, history record $i")
-                                        for (i, e) in
-                                            enumerate(_as_array(_ref_field(c, :history),
-                                                                :history))])
+    return ModelCard(;
+        name = sym(:name), model_version = str(:model_version),
+        schema_version = str(:schema_version),
+        decision_context = str(:decision_context), endpoint = str(:endpoint),
+        spatial_extent = str(:spatial_extent),
+        temporal_extent = str(:temporal_extent),
+        graph_rationale = str(:graph_rationale),
+        alternative_structures = _as_strings(
+            _ref_field(
+                c,
+                :alternative_structures
+            ),
+            :alternative_structures
+        ),
+        variables = _as_symbols(_ref_field(c, :variables), :variables),
+        states = Dict{Symbol, Vector{Symbol}}(
+            Symbol(x) => _as_symbols(
+                st,
+                "states.$x"
+            )
+                for (x, st) in object(:states)
+        ),
+        state_definitions = Dict{Symbol, String}(
+            Symbol(x) => _as_string(
+                t,
+                "state_definitions.$x"
+            )
+                for (x, t) in
+                object(:state_definitions)
+        ),
+        mechanisms = _as_symbols(_ref_field(c, :mechanisms), :mechanisms),
+        kernel_refs = Dict{Symbol, KernelRef}(
+            Symbol(k) => _decode_ref(
+                r,
+                "the card, kernel_refs entry $k"
+            )
+                for (k, r) in object(:kernel_refs)
+        ),
+        provenance = Dict{Symbol, ParameterProvenance}(
+            Symbol(k) => _parse_provenance(
+                p,
+                "the card, provenance of $k"
+            )
+                for (k, p) in
+                object(:provenance)
+        ),
+        elicitation_protocol = str(:elicitation_protocol),
+        validation_summary = str(:validation_summary),
+        validation_scores = Dict{Symbol, Float64}(
+            Symbol(k) => _as_float(
+                v,
+                "validation_scores.$k"
+            )
+                for (k, v) in
+                object(:validation_scores)
+        ),
+        intended_use = str(:intended_use), limitations = str(:limitations),
+        license = str(:license),
+        history = ModelEvent[
+            _parse_event(e, "the card, history record $i")
+                for (i, e) in
+                enumerate(
+                    _as_array(
+                        _ref_field(c, :history),
+                        :history
+                    )
+                )
+        ]
+    )
 end
 
 """
@@ -844,8 +929,12 @@ section is written into a model document by [`json_model`](@ref)`(m; card = card
 [`parse_json_card`](@ref) reads either.
 """
 function json_card(card::ModelCard)
-    return JSON3.write((format=JSON_FORMAT, schema_version=JSON_SCHEMA_VERSION,
-                        card=_json_card(card)))
+    return JSON3.write(
+        (
+            format = JSON_FORMAT, schema_version = JSON_SCHEMA_VERSION,
+            card = _json_card(card),
+        )
+    )
 end
 
 """
@@ -860,8 +949,7 @@ an unparsable time or a provenance `source_type` outside [`SOURCE_TYPES`](@ref),
 [`FormatError`](@ref) (ADR 0015).
 """
 function parse_json_card(str::AbstractString)
-    obj = _read_json(str)
-    _check_envelope(obj, (:format, :schema_version))
+    obj = _check_envelope(_read_json(str), (:format, :schema_version))
     haskey(obj, :card) || return nothing
     return _decoding(() -> _parse_card(obj[:card]), _SHAPE_ERRORS, "the card")
 end
@@ -876,42 +964,50 @@ same file. Errors as for [`parse_json_card`](@ref).
 read_json_card(path::AbstractString) = parse_json_card(read(path, String))
 
 function _json_extras(x::AbstractDict)
-    return Dict{String,Any}(string(k) => _json_extras(v) for (k, v) in x)
+    return Dict{String, Any}(string(k) => _json_extras(v) for (k, v) in x)
 end
-_json_extras(x::Union{AbstractVector,Tuple}) = Any[_json_extras(v) for v in x]
+_json_extras(x::Union{AbstractVector, Tuple}) = Any[_json_extras(v) for v in x]
 _json_extras(x::Symbol) = String(x)
 _json_extras(x) = x
 
 function _from_json_extras(x::AbstractDict)
-    return Dict{Symbol,Any}(Symbol(k) => _from_json_extras(v)
-                            for (k, v) in x)
+    return Dict{Symbol, Any}(
+        Symbol(k) => _from_json_extras(v)
+            for (k, v) in x
+    )
 end
 _from_json_extras(x::AbstractVector) = Any[_from_json_extras(v) for v in x]
 _from_json_extras(x) = x
 
 function _parse_axis(a)
-    return FiniteAxis(_as_symbol(_ref_field(a, :name), :name),
-                      _as_symbols(_ref_field(a, :labels), :labels))
+    return FiniteAxis(
+        _as_symbol(_ref_field(a, :name), :name),
+        _as_symbols(_ref_field(a, :labels), :labels)
+    )
 end
 _parse_space(v, key) = FiniteSpace(FiniteAxis[_parse_axis(a) for a in _as_array(v, key)])
 
 function _parse_record(r, what)
     r === nothing && return nothing
-    return MechanismRecord(_as_symbol(_ref_field(r, :name), :name),
-                           _decode_ref(_ref_field(r, :kernel_ref), what),
-                           _as_symbols(_ref_field(r, :inputs), :inputs))
+    return MechanismRecord(
+        _as_symbol(_ref_field(r, :name), :name),
+        _decode_ref(_ref_field(r, :kernel_ref), what),
+        _as_symbols(_ref_field(r, :inputs), :inputs)
+    )
 end
 
 # One history record, which `what` names in the `FormatError` of a record that cannot be
 # decoded.
 function _parse_event(e, what)
     return _decoding(_SHAPE_ERRORS, what) do
-        return ModelEvent(_as_symbol(_ref_field(e, :kind), :kind),
-                          _as_symbol(_ref_field(e, :target), :target),
-                          _parse_record(_ref_field(e, :removed), what),
-                          _parse_record(_ref_field(e, :added), what),
-                          _as_string(_ref_field(e, :note), :note),
-                          _decode_time(_ref_field(e, :time), what))
+        return ModelEvent(
+            _as_symbol(_ref_field(e, :kind), :kind),
+            _as_symbol(_ref_field(e, :target), :target),
+            _parse_record(_ref_field(e, :removed), what),
+            _parse_record(_ref_field(e, :added), what),
+            _as_string(_ref_field(e, :note), :note),
+            _decode_time(_ref_field(e, :time), what)
+        )
     end
 end
 
@@ -939,63 +1035,93 @@ table or column (ADR 0015). A
 [`UnknownStateError`](@ref) for evidence on a state the variable does not have, passes
 through unchanged.
 """
-function parse_json_model(str::AbstractString; type::Type{<:AbstractBayesNet}=BayesNet,
-                          atol::Real=DEFAULT_ATOL)
-    obj = _read_json(str)
-    bn = _parse_envelope(obj, str, type)
+function parse_json_model(
+        str::AbstractString; type::Type{<:AbstractBayesNet} = BayesNet,
+        atol::Real = DEFAULT_ATOL
+    )
+    obj = _check_envelope(_read_json(str), (:format, :schema_version, :acset))
+    bn = _parse_acset(type, obj[:acset], _json_number_spellings(str)[:acset])
     spaces = syntax_spaces(bn)
-    kernels = Dict{KernelRef,FiniteKernel}()
+    kernels = Dict{KernelRef, FiniteKernel}()
     if haskey(obj, :semantics)
-        sem = _decoding(() -> _as_object(obj[:semantics], :semantics), _JSONShapeError,
-                        "the model document")
-        _decoding(Union{_SHAPE_ERRORS,_FINITE_KERNELS_ERRORS}, "semantics.spaces") do
+        sem = _decoding(
+            () -> _as_object(obj[:semantics], :semantics), _JSONShapeError,
+            "the model document"
+        )
+        _decoding(Union{_SHAPE_ERRORS, _FINITE_KERNELS_ERRORS}, "semantics.spaces") do
             for (x, labels) in _as_object(get(sem, :spaces, Dict()), :spaces)
                 spaces[Symbol(x)] = FiniteSpace(Symbol(x), _as_symbols(labels, x))
             end
         end
-        records = _decoding(() -> _as_array(get(sem, :kernels, []), :kernels),
-                            _JSONShapeError, "the model document")
+        records = _decoding(
+            () -> _as_array(get(sem, :kernels, []), :kernels),
+            _JSONShapeError, "the model document"
+        )
         for (i, k) in enumerate(records)
-            ref = _decoding(() -> _decode_ref(_ref_field(k, :ref), "kernel record $i"),
-                            _SHAPE_ERRORS, "kernel record $i")
-            kernels[ref] = _decoding(Union{_SHAPE_ERRORS,_FINITE_KERNELS_ERRORS},
-                                     "the kernel $(ref)") do
+            ref = _decoding(
+                () -> _decode_ref(_ref_field(k, :ref), "kernel record $i"),
+                _SHAPE_ERRORS, "kernel record $i"
+            )
+            kernels[ref] = _decoding(
+                Union{_SHAPE_ERRORS, _FINITE_KERNELS_ERRORS},
+                "the kernel $(ref)"
+            ) do
                 dom, codom = _parse_space(k[:dom], :dom), _parse_space(k[:codom], :codom)
                 values = Float64[_as_float(v, :table) for v in _as_array(k[:table], :table)]
                 dims = Int[_as_int(d, :size) for d in _as_array(k[:size], :size)]
                 all(>=(0), dims) ||
-                    throw(_JSONShapeError("size", "an array of nonnegative integers",
-                                          k[:size]))
+                    throw(
+                    _JSONShapeError(
+                        "size", "an array of nonnegative integers",
+                        k[:size]
+                    )
+                )
                 # The product is taken in BigInt: in Int it can wrap around to the length.
-                prod(big, dims; init=big(1)) == length(values) ||
-                    throw(_JSONShapeError("size",
-                                          "an array of sizes whose product is the " *
-                                          "length of \"table\" ($(length(values)))",
-                                          k[:size]))
+                prod(big, dims; init = big(1)) == length(values) ||
+                    throw(
+                    _JSONShapeError(
+                        "size",
+                        "an array of sizes whose product is the " *
+                            "length of \"table\" ($(length(values)))",
+                        k[:size]
+                    )
+                )
                 table = reshape(values, Tuple(dims))
                 try
-                    return FiniteKernel(dom, codom, table; atol=atol)
+                    return FiniteKernel(dom, codom, table; atol = atol)
                 catch e
                     e isa FiniteKernels.KernelNormalizationError || rethrow()
-                    throw(FormatError("the kernel $(ref) is not normalised within " *
-                                      "atol=$(atol) (largest row-mass deviation " *
-                                      "$(e.max_deviation)); pass the atol the model was " *
-                                      "bound with"))
+                    throw(
+                        FormatError(
+                            "the kernel $(ref) is not normalised within " *
+                                "atol=$(atol) (largest row-mass deviation " *
+                                "$(e.max_deviation)); pass the atol the model was " *
+                                "bound with"
+                        )
+                    )
                 end
             end
         end
     end
     evidence, events, extras = _decoding(_JSONShapeError, "the model document") do
-        ev = Dict{Symbol,Symbol}(Symbol(k) => _as_symbol(v, "evidence.$k")
-                                 for (k, v) in _as_object(get(obj, :evidence, Dict()),
-                                                          :evidence))
+        ev = Dict{Symbol, Symbol}(
+            Symbol(k) => _as_symbol(v, "evidence.$k")
+                for (k, v) in _as_object(
+                    get(obj, :evidence, Dict()),
+                    :evidence
+                )
+        )
         return ev, _as_array(get(obj, :history, []), :history),
-               _from_json_extras(_as_object(get(obj, :extras, Dict()), :extras))
+            _from_json_extras(_as_object(get(obj, :extras, Dict()), :extras))
     end
-    history = ModelEvent[_parse_event(e, "history record $i")
-                         for (i, e) in enumerate(events)]
-    return BayesModel(bn; spaces=spaces, kernels=kernels, evidence=evidence,
-                      history=history, extras=extras)
+    history = ModelEvent[
+        _parse_event(e, "history record $i")
+            for (i, e) in enumerate(events)
+    ]
+    return BayesModel(
+        bn; spaces = spaces, kernels = kernels, evidence = evidence,
+        history = history, extras = extras
+    )
 end
 
 """
@@ -1005,10 +1131,12 @@ Write [`json_model`](@ref)`(m; card = card)` to the file at `path`. Read the mod
 with [`read_json_model`](@ref) and the card, when there is one, with
 [`read_json_card`](@ref).
 """
-function write_json_model(path::AbstractString, m::BayesModel;
-                          card::Union{Nothing,ModelCard}=nothing)
+function write_json_model(
+        path::AbstractString, m::BayesModel;
+        card::Union{Nothing, ModelCard} = nothing
+    )
     open(path, "w") do io
-        return write(io, json_model(m; card=card))
+        return write(io, json_model(m; card = card))
     end
     return path
 end
@@ -1020,7 +1148,9 @@ Read a model written by [`write_json_model`](@ref). `atol` is passed to
 [`parse_json_model`](@ref) and must match the tolerance the model was bound with. Errors
 as for [`parse_json_model`](@ref).
 """
-function read_json_model(path::AbstractString; type::Type{<:AbstractBayesNet}=BayesNet,
-                         atol::Real=DEFAULT_ATOL)
-    return parse_json_model(read(path, String); type=type, atol=atol)
+function read_json_model(
+        path::AbstractString; type::Type{<:AbstractBayesNet} = BayesNet,
+        atol::Real = DEFAULT_ATOL
+    )
+    return parse_json_model(read(path, String); type = type, atol = atol)
 end

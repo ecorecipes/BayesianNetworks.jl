@@ -23,8 +23,10 @@ The axis of variable `v` (id or name): its name and its states in `state_positio
 order.
 """
 function axis(bn::AbstractVariableSpace, v)
-    return FiniteAxis(variable_name(bn, _variable_id(bn, v)),
-                      states(bn, v))
+    return FiniteAxis(
+        variable_name(bn, _variable_id(bn, v)),
+        states(bn, v)
+    )
 end
 
 """
@@ -42,8 +44,8 @@ Variables whose name is not unique or that have no states are skipped (they cann
 addressed by name, or have no axis).
 """
 function syntax_spaces(bn::AbstractVariableSpace)
-    sp = Dict{Symbol,FiniteSpace}()
-    counts = Dict{Symbol,Int}()
+    sp = Dict{Symbol, FiniteSpace}()
+    counts = Dict{Symbol, Int}()
     for v in variables(bn)
         counts[variable_name(bn, v)] = get(counts, variable_name(bn, v), 0) + 1
     end
@@ -57,7 +59,7 @@ end
 
 # The stored spaces extended with entries for variables that lack one (after
 # `substitute` added hidden variables, for example).
-function _complete_spaces(sp::Dict{Symbol,Sp}, bn::AbstractVariableSpace) where {Sp}
+function _complete_spaces(sp::Dict{Symbol, Sp}, bn::AbstractVariableSpace) where {Sp}
     out = copy(sp)
     FiniteSpace <: Sp || return out
     for (x, s) in syntax_spaces(bn)
@@ -102,20 +104,26 @@ end
 ###############
 
 # Check that `k` fits mechanism `mech` of `bn`: codomain, domain and normalisation.
-function _check_kernel(bn::AbstractBayesNet, mech::Integer, k::FiniteKernel;
-                       atol::Real=DEFAULT_ATOL)
+function _check_kernel(
+        bn::AbstractBayesNet, mech::Integer, k::FiniteKernel;
+        atol::Real = DEFAULT_ATOL
+    )
     x = variable_name(bn, target(bn, mech))
     dom, codom = _mechanism_spaces(bn, mech)
     k.codom == codom || throw(KernelBindingError(x, :codom, codom, k.codom))
     k.dom == dom || throw(KernelBindingError(x, :dom, dom, k.dom))
     try
-        assert_normalized(k; atol=atol)
+        assert_normalized(k; atol = atol)
     catch e
         if e isa FiniteKernels.KernelNormalizationError
             throw(UnnormalizedKernelError(x, e.max_deviation, atol))
         elseif e isa FiniteKernels.KernelEntryError
-            throw(InvalidKernelEntryError(x, _entry_assignment(bn, mech, k, e.index),
-                                          Float64(e.value), atol))
+            throw(
+                InvalidKernelEntryError(
+                    x, _entry_assignment(bn, mech, k, e.index),
+                    Float64(e.value), atol
+                )
+            )
         end
         rethrow()
     end
@@ -125,28 +133,37 @@ end
 # The entry at `index` of a kernel in FiniteKernels' internal `(codom axes..., dom axes...)`
 # layout, as parent-state pairs in `input_position` order followed by the variable's own
 # state, so that an error reads the same whichever layout the table was written in.
-function _entry_assignment(bn::AbstractBayesNet, mech::Integer, k::FiniteKernel,
-                           index::CartesianIndex)
+function _entry_assignment(
+        bn::AbstractBayesNet, mech::Integer, k::FiniteKernel,
+        index::CartesianIndex
+    )
     I = Tuple(index)
     nc = length(k.codom.axes)
     child = [a.name => a.labels[I[i]] for (i, a) in enumerate(k.codom.axes)]
     parents = [a.name => a.labels[I[nc + i]] for (i, a) in enumerate(k.dom.axes)]
-    return Pair{Symbol,Symbol}[parents; child]
+    return Pair{Symbol, Symbol}[parents; child]
 end
 
 # `bind_cpt(renormalize=true)` rescales each row, so it first applies the entry and row
 # checks that rescaling would otherwise hide: an entry that is not finite or is below
 # `-atol`, and a row whose sum is not positive (which has no normalisation).
-function _check_rows_for_renormalize(bn, mech, k::FiniteKernel, atol::Real)
+function _check_rows_for_renormalize(
+        bn::AbstractBayesNet, mech::Integer, k::FiniteKernel,
+        atol::Real
+    )
     x = variable_name(bn, target(bn, mech))
     for ci in CartesianIndices(k.table)
         v = k.table[ci]
         (isfinite(v) && v >= -atol) ||
-            throw(InvalidKernelEntryError(x, _entry_assignment(bn, mech, k, ci), Float64(v),
-                                          atol))
+            throw(
+            InvalidKernelEntryError(
+                x, _entry_assignment(bn, mech, k, ci), Float64(v),
+                atol
+            )
+        )
     end
     nc = length(k.codom.axes)
-    s = nc == 0 ? k.table : sum(k.table; dims=Tuple(1:nc))
+    s = nc == 0 ? k.table : sum(k.table; dims = Tuple(1:nc))
     for t in s
         t > 0 || throw(UnnormalizedKernelError(x, abs(t - 1), atol))
     end
@@ -202,17 +219,23 @@ julia> has_semantics(m), kernel_ref(syntax(m), :Grass_mechanism)
 (true, NamedRef("Grass_mechanism"))
 ```
 """
-function bind_kernel(m::BayesModel, b::Pair{Symbol,<:FiniteKernel};
-                     atol::Real=DEFAULT_ATOL)
+function bind_kernel(
+        m::BayesModel, b::Pair{Symbol, <:FiniteKernel};
+        atol::Real = DEFAULT_ATOL
+    )
     name, k = b
     bn = m.syntax
     mech = _mechanism_for(bn, name)
     ref = _set_kernel_ref(bn, mech)
     ref isa PointMassRef &&
-        throw(KernelBindingError(variable_name(bn, target(bn, mech)), :intervention,
-                                 "a mechanism that is not a hard intervention (use soft_intervention to replace it)",
-                                 ref))
-    _check_kernel(bn, mech, k; atol=atol)
+        throw(
+        KernelBindingError(
+            variable_name(bn, target(bn, mech)), :intervention,
+            "a mechanism that is not a hard intervention (use soft_intervention to replace it)",
+            ref
+        )
+    )
+    _check_kernel(bn, mech, k; atol = atol)
     syn = bn
     if ref isa NoRef
         ref = NamedRef(string(mechanism_name(bn, mech)))
@@ -221,20 +244,24 @@ function bind_kernel(m::BayesModel, b::Pair{Symbol,<:FiniteKernel};
     end
     ks = copy(m.kernels)
     ks[ref] = k
-    return _with(m; syntax=syn, kernels=ks)
+    return _with(m; syntax = syn, kernels = ks)
 end
 
 # `FiniteKernel{T,N}` carries the array rank, so a comprehension collecting kernels of
 # different arity widens to the abstract `Pair{Symbol}`. Accept any vector of pairs
 # keyed by `Symbol` and let the single-binding method type-check each value, rather
 # than making callers annotate the element type.
-function bind_kernel(m::BayesModel, bs::AbstractVector{<:Pair{Symbol,<:Any}}; kw...)
+function bind_kernel(m::BayesModel, bs::AbstractVector{<:Pair{Symbol, <:Any}}; kw...)
     for (v, k) in bs
         k isa FiniteKernel ||
-            throw(ArgumentError("bind_kernel: the value bound to :$v is a $(typeof(k)), " *
-                                "not a FiniteKernel"))
+            throw(
+            ArgumentError(
+                "bind_kernel: the value bound to :$v is a $(typeof(k)), " *
+                    "not a FiniteKernel"
+            )
+        )
     end
-    return foldl((acc, b) -> bind_kernel(acc, b; kw...), bs; init=m)
+    return foldl((acc, b) -> bind_kernel(acc, b; kw...), bs; init = m)
 end
 
 """
@@ -251,8 +278,10 @@ row whose sum is not positive raises [`UnnormalizedKernelError`](@ref), since it
 normalisation. Without it, an unnormalised row raises `UnnormalizedKernelError` and an
 invalid entry `InvalidKernelEntryError`, both through [`bind_kernel`](@ref).
 """
-function bind_cpt(m::BayesModel, b::Pair{Symbol,<:AbstractArray};
-                  atol::Real=DEFAULT_ATOL, renormalize::Bool=false)
+function bind_cpt(
+        m::BayesModel, b::Pair{Symbol, <:AbstractArray};
+        atol::Real = DEFAULT_ATOL, renormalize::Bool = false
+    )
     name, table = b
     bn = m.syntax
     mech = _mechanism_for(bn, name)
@@ -262,16 +291,16 @@ function bind_cpt(m::BayesModel, b::Pair{Symbol,<:AbstractArray};
     expected = (map(length, ps)..., length(child))
     size(table) == expected ||
         throw(KernelBindingError(x, :table, expected, size(table)))
-    k = cpt(ps, child, table; check=false)
+    k = cpt(ps, child, table; check = false)
     if renormalize
         _check_rows_for_renormalize(bn, mech, k, atol)
         k = normalize(k)
     end
-    return bind_kernel(m, x => k; atol=atol)
+    return bind_kernel(m, x => k; atol = atol)
 end
 
-function bind_cpt(m::BayesModel, bs::AbstractVector{<:Pair{Symbol,<:AbstractArray}}; kw...)
-    return foldl((acc, b) -> bind_cpt(acc, b; kw...), bs; init=m)
+function bind_cpt(m::BayesModel, bs::AbstractVector{<:Pair{Symbol, <:AbstractArray}}; kw...)
+    return foldl((acc, b) -> bind_cpt(acc, b; kw...), bs; init = m)
 end
 
 # Resolution
@@ -308,13 +337,17 @@ function _resolve_kernel(bn::AbstractBayesNet, mech::Integer, lookup)
     return _lookup_kernel(bn, mech, ref, lookup)
 end
 
-function _lookup_kernel(::AbstractBayesNet, ::Integer, ref::KernelRef,
-                        ks::AbstractDict{<:KernelRef})
+function _lookup_kernel(
+        ::AbstractBayesNet, ::Integer, ref::KernelRef,
+        ks::AbstractDict{<:KernelRef}
+    )
     return ref isa NoRef ? nothing : get(ks, ref, nothing)
 end
 
-function _lookup_kernel(bn::AbstractBayesNet, mech::Integer, ::KernelRef,
-                        ks::AbstractDict{Symbol})
+function _lookup_kernel(
+        bn::AbstractBayesNet, mech::Integer, ::KernelRef,
+        ks::AbstractDict{Symbol}
+    )
     return get(ks, variable_name(bn, target(bn, mech)), nothing)
 end
 
@@ -341,8 +374,10 @@ reference) raises [`MissingAttributeError`](@ref); a name that is not a mechanis
 `lookup` keyed by anything else, or an entry that is not a `FiniteKernel`, raises
 `ArgumentError`.
 """
-function resolve_kernel(bn::AbstractBayesNet, mechanism::Union{Integer,Symbol},
-                        lookup::AbstractDict)
+function resolve_kernel(
+        bn::AbstractBayesNet, mechanism::Union{Integer, Symbol},
+        lookup::AbstractDict
+    )
     keytype(lookup) <: KernelRef || keytype(lookup) === Symbol ||
         throw(ArgumentError("resolve_kernel: lookup must be keyed by KernelRef or by target variable name (Symbol), not $(keytype(lookup))"))
     mech = _mechanism_id(bn, mechanism)
@@ -368,7 +403,7 @@ function kernel(m::BayesModel, x::Symbol)
     mech = mechanism_of(bn, v)
     mech === nothing && throw(MissingMechanismError(x, v))
     k = _resolve_kernel(bn, mech, m.kernels)
-    k === nothing && throw(MissingKernelError(x, kernel_ref(bn, mech)))
+    k === nothing && throw(MissingKernelError(x, _set_kernel_ref(bn, mech)))
     return k
 end
 
@@ -381,10 +416,12 @@ part can have), in mechanism part-id order.
 """
 function missing_kernels(m::BayesModel)
     bn = m.syntax
-    return Symbol[variable_name(bn, target(bn, mech))
-                  for mech in mechanisms(bn)
-                  if !(subpart(bn, mech, :kernel_ref) isa KernelRef) ||
-                     _resolve_kernel(bn, mech, m.kernels) === nothing]
+    return Symbol[
+        variable_name(bn, target(bn, mech))
+            for mech in mechanisms(bn)
+            if !(subpart(bn, mech, :kernel_ref) isa KernelRef) ||
+            _resolve_kernel(bn, mech, m.kernels) === nothing
+    ]
 end
 
 """
@@ -413,7 +450,7 @@ resolve is a [`MissingKernelError`](@ref), and a mechanism with no reference at 
 unset `kernel_ref`) a [`MissingAttributeError`](@ref). Kernels that are not `FiniteKernel`s
 (alternative semantics) are not checked.
 """
-function semantic_errors(m::BayesModel; semantics::Bool=false, atol::Real=DEFAULT_ATOL)
+function semantic_errors(m::BayesModel; semantics::Bool = false, atol::Real = DEFAULT_ATOL)
     errs = Exception[]
     bn = m.syntax
     for x in sort!(collect(keys(m.spaces)))
@@ -428,18 +465,19 @@ function semantic_errors(m::BayesModel; semantics::Bool=false, atol::Real=DEFAUL
     end
     for mech in mechanisms(bn)
         x = variable_name(bn, target(bn, mech))
-        if !(subpart(bn, mech, :kernel_ref) isa KernelRef)
+        ref = subpart(bn, mech, :kernel_ref)
+        if !(ref isa KernelRef)
             semantics && push!(errs, MissingAttributeError(:Mechanism, mech, :kernel_ref))
             continue
         end
         k = _resolve_kernel(bn, mech, m.kernels)
         if k === nothing
-            semantics && push!(errs, MissingKernelError(x, kernel_ref(bn, mech)))
+            semantics && push!(errs, MissingKernelError(x, ref))
             continue
         end
         k isa FiniteKernel || continue
         try
-            _check_kernel(bn, mech, k; atol=atol)
+            _check_kernel(bn, mech, k; atol = atol)
         catch e
             e isa BayesNetError || rethrow()
             push!(errs, e)
@@ -478,25 +516,29 @@ end
 
 function _rename_axis(a::FiniteAxis, old::Symbol, new::Symbol)
     return a.name == old ?
-           FiniteAxis(new, a.labels) : a
+        FiniteAxis(new, a.labels) : a
 end
 function _rename_axis(X::FiniteSpace, old::Symbol, new::Symbol)
     return FiniteSpace(FiniteAxis[_rename_axis(a, old, new) for a in factors(X)])
 end
 function _rename_axis(k::FiniteKernel, old::Symbol, new::Symbol)
-    return FiniteKernel(_rename_axis(k.dom, old, new), _rename_axis(k.codom, old, new),
-                        k.table; check=false)
+    return FiniteKernel(
+        _rename_axis(k.dom, old, new), _rename_axis(k.codom, old, new),
+        k.table; check = false
+    )
 end
 _rename_axis(x, ::Symbol, ::Symbol) = x
 
 # Spaces and kernels of a model after variable `old` was renamed `new`.
 function _rename_semantics(m::BayesModel, old::Symbol, new::Symbol)
-    sp = Dict{Symbol,valtype(m.spaces)}()
+    sp = Dict{Symbol, valtype(m.spaces)}()
     for (x, s) in m.spaces
         sp[x == old ? new : x] = _rename_axis(s, old, new)
     end
-    ks = Dict{KernelRef,valtype(m.kernels)}(r => _rename_axis(k, old, new)
-                                            for (r, k) in m.kernels)
+    ks = Dict{KernelRef, valtype(m.kernels)}(
+        r => _rename_axis(k, old, new)
+            for (r, k) in m.kernels
+    )
     return sp, ks
 end
 
@@ -514,7 +556,7 @@ Names play no role in gluing (only legs do), so renaming is the explicit way to 
 interfaces that differ only by name; `CategoricalBayesianNetworks.jl` adds the method
 for an open network, which renames the feet along with the apex.
 """
-function rename_variable(bn::AbstractBayesNet, r::Pair{Symbol,Symbol})
+function rename_variable(bn::AbstractBayesNet, r::Pair{Symbol, Symbol})
     old, new = r
     v = variable_id(bn, old)
     out = deepcopy(bn)
@@ -522,13 +564,15 @@ function rename_variable(bn::AbstractBayesNet, r::Pair{Symbol,Symbol})
     return out
 end
 
-function rename_variable(m::BayesModel, r::Pair{Symbol,Symbol})
+function rename_variable(m::BayesModel, r::Pair{Symbol, Symbol})
     old, new = r
     ev = copy(evidence(m))
     haskey(ev, old) && (ev[new] = pop!(ev, old))
     sp, ks = _rename_semantics(m, old, new)
-    return _with(m; syntax=rename_variable(syntax(m), r), evidence=ev, spaces=sp,
-                 kernels=ks)
+    return _with(
+        m; syntax = rename_variable(syntax(m), r), evidence = ev, spaces = sp,
+        kernels = ks
+    )
 end
 
 # Soft interventions with a kernel
@@ -543,20 +587,26 @@ of the kernel's domain, in order) and the kernel `k`, stored under the fresh ref
 ([`KernelBindingError`](@ref), [`UnnormalizedKernelError`](@ref) beyond `atol`); the
 rewrite is recorded as a `:soft` [`ModelEvent`](@ref) like the reference-based method.
 """
-function soft_intervention(m::BayesModel, iv::Pair{Symbol,<:FiniteKernel};
-                           parents::Union{Nothing,AbstractVector{Symbol}}=nothing,
-                           name::Symbol=Symbol("soft[", first(iv), "]"),
-                           note::AbstractString="", atol::Real=DEFAULT_ATOL)
+function soft_intervention(
+        m::BayesModel, iv::Pair{Symbol, <:FiniteKernel};
+        parents::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        name::Symbol = Symbol("soft[", first(iv), "]"),
+        note::AbstractString = "", atol::Real = DEFAULT_ATOL
+    )
     x, k = iv
     ps = parents === nothing ? Symbol[a.name for a in factors(k.dom)] :
-         collect(Symbol, parents)
+        collect(Symbol, parents)
     ref = NamedRef(string(name))
-    return soft_intervention(m, x => ref; parents=ps, name=name, kernel=k, note=note,
-                             atol=atol)
+    return soft_intervention(
+        m, x => ref; parents = ps, name = name, kernel = k, note = note,
+        atol = atol
+    )
 end
 
-function soft_intervention(m::BayesModel,
-                           ivs::AbstractVector{<:Pair{Symbol,<:FiniteKernel}};
-                           kw...)
-    return foldl((acc, iv) -> soft_intervention(acc, iv; kw...), ivs; init=m)
+function soft_intervention(
+        m::BayesModel,
+        ivs::AbstractVector{<:Pair{Symbol, <:FiniteKernel}};
+        kw...
+    )
+    return foldl((acc, iv) -> soft_intervention(acc, iv; kw...), ivs; init = m)
 end

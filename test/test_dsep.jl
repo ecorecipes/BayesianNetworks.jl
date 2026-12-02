@@ -2,14 +2,16 @@ using Random: MersenneTwister
 
 # Independent reference implementation of Lauritzen's moralised ancestral graph criterion
 # to cross-check the Bayes-Ball / Koller-Friedman reachability algorithm on random DAGs.
-function _lauritzen_d_separated(bn::BayesNet, xs::Vector{Symbol}, ys::Vector{Symbol},
-                                zs::Vector{Symbol})
+function _lauritzen_d_separated(
+        bn::BayesNet, xs::Vector{Symbol}, ys::Vector{Symbol},
+        zs::Vector{Symbol}
+    )
     (isempty(xs) || isempty(ys)) && return true
     zset = Set(zs)
     for x in xs
         (x in ys && !(x in zset)) && return false
     end
-    anc = Set(ancestors(bn, vcat(xs, ys, zs); include_self=true))
+    anc = Set(ancestors(bn, vcat(xs, ys, zs); include_self = true))
     n = nparts(bn, :Variable)
     id_of = Dict(variable_name(bn, v) => v for v in 1:n)
     anc_ids = Set(id_of[a] for a in anc)
@@ -57,21 +59,25 @@ end
 
         # Ancestors and descendants (proper vs include_self).
         @test Set(ancestors(bn, :Occupancy)) ==
-              Set([:Climate, :Irrigation, :SoilMoisture, :GrazingPressure, :Vegetation,
-                   :HabitatQuality])
-        @test Set(ancestors(bn, :Occupancy; include_self=true)) ==
-              Set(variable_names(bn))
+            Set(
+            [
+                :Climate, :Irrigation, :SoilMoisture, :GrazingPressure, :Vegetation,
+                :HabitatQuality,
+            ]
+        )
+        @test Set(ancestors(bn, :Occupancy; include_self = true)) ==
+            Set(variable_names(bn))
         @test isempty(ancestors(bn, :Climate))
         @test Set(descendants(bn, :Climate)) ==
-              Set([:SoilMoisture, :Vegetation, :HabitatQuality, :Occupancy])
+            Set([:SoilMoisture, :Vegetation, :HabitatQuality, :Occupancy])
         @test Set(descendants(bn, [:Climate, :GrazingPressure])) ==
-              Set([:SoilMoisture, :Vegetation, :HabitatQuality, :Occupancy])
+            Set([:SoilMoisture, :Vegetation, :HabitatQuality, :Occupancy])
         @test isempty(descendants(bn, :Occupancy))
 
         # Markov blanket: parents, children, and spouses of children.
         @test Set(markov_blanket(bn, :Climate)) == Set([:SoilMoisture, :Irrigation])
         @test Set(markov_blanket(bn, :SoilMoisture)) ==
-              Set([:Climate, :Irrigation, :Vegetation, :GrazingPressure])
+            Set([:Climate, :Irrigation, :Vegetation, :GrazingPressure])
         @test Set(markov_blanket(bn, :Occupancy)) == Set([:HabitatQuality])
 
         # Every node is d-separated from all non-blanket nodes given its Markov blanket.
@@ -92,8 +98,10 @@ end
         @test d_separated(bn, :Climate, :GrazingPressure)
         @test d_separated(bn, :Climate, :Occupancy, :Vegetation)
         @test d_separated(bn, :Climate, :Occupancy, Set([:SoilMoisture]))
-        @test d_separated(bn, [:Climate, :Irrigation], [:HabitatQuality, :Occupancy],
-                          [:Vegetation])
+        @test d_separated(
+            bn, [:Climate, :Irrigation], [:HabitatQuality, :Occupancy],
+            [:Vegetation]
+        )
 
         # BayesModel forwarding.
         @test ancestors(m, :SoilMoisture) == ancestors(bn, :SoilMoisture)
@@ -103,28 +111,36 @@ end
 
     @testset "canonical triples and M-bias" begin
         # Chain X -> Y -> Z
-        chain = bayesnet(:X => [:a, :b], :Y => [:a, :b], :Z => [:a, :b];
-                         mechanisms=[:Y => :X, :Z => :Y])
+        chain = bayesnet(
+            :X => [:a, :b], :Y => [:a, :b], :Z => [:a, :b];
+            mechanisms = [:Y => :X, :Z => :Y]
+        )
         @test !d_separated(chain, :X, :Z)
         @test d_separated(chain, :X, :Z, :Y)
 
         # Fork X <- Y -> Z
-        fork = bayesnet(:X => [:a, :b], :Y => [:a, :b], :Z => [:a, :b];
-                        mechanisms=[:X => :Y, :Z => :Y])
+        fork = bayesnet(
+            :X => [:a, :b], :Y => [:a, :b], :Z => [:a, :b];
+            mechanisms = [:X => :Y, :Z => :Y]
+        )
         @test !d_separated(fork, :X, :Z)
         @test d_separated(fork, :X, :Z, :Y)
 
         # Collider X -> Y <- Z with descendant Y -> D
-        col = bayesnet(:X => [:a, :b], :Y => [:a, :b], :Z => [:a, :b], :D => [:a, :b];
-                       mechanisms=[:Y => (:X, :Z), :D => :Y])
+        col = bayesnet(
+            :X => [:a, :b], :Y => [:a, :b], :Z => [:a, :b], :D => [:a, :b];
+            mechanisms = [:Y => (:X, :Z), :D => :Y]
+        )
         @test d_separated(col, :X, :Z)
         @test !d_separated(col, :X, :Z, :Y)
         @test !d_separated(col, :X, :Z, :D)
 
         # M-bias: U1 -> X, U1 -> M, U2 -> M, U2 -> Y
-        mbias = bayesnet(:U1 => [:a, :b], :U2 => [:a, :b], :X => [:a, :b], :M => [:a, :b],
-                         :Y => [:a, :b];
-                         mechanisms=[:X => :U1, :M => (:U1, :U2), :Y => :U2])
+        mbias = bayesnet(
+            :U1 => [:a, :b], :U2 => [:a, :b], :X => [:a, :b], :M => [:a, :b],
+            :Y => [:a, :b];
+            mechanisms = [:X => :U1, :M => (:U1, :U2), :Y => :U2]
+        )
         @test d_separated(mbias, :X, :Y)
         @test !d_separated(mbias, :X, :Y, :M)
         @test d_separated(mbias, :X, :Y, [:M, :U1])
@@ -146,7 +162,7 @@ end
         @test_throws UnknownVariableError d_separated(bn, :NoSuch, :Occupancy)
         @test_throws UnknownVariableError d_separated(bn, :Climate, :Occupancy, :NoSuch)
 
-        cyc = bayesnet(:A => [:a], :B => [:b]; mechanisms=[:A => :B, :B => :A])
+        cyc = bayesnet(:A => [:a], :B => [:b]; mechanisms = [:A => :B, :B => :A])
         @test_throws CyclicBayesNetError d_separated(cyc, :A, :B)
     end
 
@@ -155,12 +171,12 @@ end
         for trial in 1:25
             nv_ = rand(rng, 5:8)
             nms = Symbol[Symbol(:V, i) for i in 1:nv_]
-            mechs = Pair{Symbol,Any}[]
+            mechs = Pair{Symbol, Any}[]
             for i in 1:nv_
                 pa = Symbol[nms[j] for j in 1:(i - 1) if rand(rng) < 0.35]
                 isempty(pa) || push!(mechs, nms[i] => pa)
             end
-            bn = bayesnet((nm => [:s0, :s1] for nm in nms)...; mechanisms=mechs)
+            bn = bayesnet((nm => [:s0, :s1] for nm in nms)...; mechanisms = mechs)
             for _ in 1:15
                 perm = nms[sortperm(rand(rng, nv_))]
                 nx = rand(rng, 1:2)

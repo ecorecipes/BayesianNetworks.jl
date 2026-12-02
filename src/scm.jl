@@ -32,10 +32,10 @@ or convert a discrete [`BayesModel`](@ref) with `StructuralCausalModel(m; mechan
 struct StructuralCausalModel
     syntax::BayesNet
     exogenous_order::Vector{Symbol}
-    exogenous_priors::Dict{Symbol,FiniteKernel}
-    exogenous_parents::Dict{Symbol,Vector{Symbol}}
-    equations::Dict{Symbol,Any}
-    tables::Dict{Symbol,Array{Int}}
+    exogenous_priors::Dict{Symbol, FiniteKernel}
+    exogenous_parents::Dict{Symbol, Vector{Symbol}}
+    equations::Dict{Symbol, Any}
+    tables::Dict{Symbol, Array{Int}}
 end
 
 function _normalize_exog_prior(u::Symbol, val::FiniteKernel, atol::Real)
@@ -46,23 +46,29 @@ function _normalize_exog_prior(u::Symbol, val::FiniteKernel, atol::Real)
     ax = only(factors(val.codom))
     ax.name == u ||
         throw(ArgumentError("exogenous prior axis name :$(ax.name) does not match :$u"))
-    is_stochastic(val; atol=atol) ||
-        throw(UnnormalizedKernelError(u, maximum(abs.(sum(val.table) .- 1.0)),
-                                      Float64(atol)))
+    is_stochastic(val; atol = atol) ||
+        throw(
+        UnnormalizedKernelError(
+            u, maximum(abs.(sum(val.table) .- 1.0)),
+            Float64(atol)
+        )
+    )
     return val
 end
 
 function _normalize_exog_prior(u::Symbol, val::Pair, atol::Real)
     st, probs = val
     ax = FiniteAxis(u, collect(Symbol, st))
-    return state(FiniteSpace(ax), collect(Float64, probs); atol=atol)
+    return state(FiniteSpace(ax), collect(Float64, probs); atol = atol)
 end
 
-function _tabulate_equation(bn::BayesNet, v::Symbol, pa_v::Vector{Symbol},
-                            pa_u::Vector{Symbol}, exog_states::Dict{Symbol,Vector{Symbol}},
-                            eq)
+function _tabulate_equation(
+        bn::BayesNet, v::Symbol, pa_v::Vector{Symbol},
+        pa_u::Vector{Symbol}, exog_states::Dict{Symbol, Vector{Symbol}},
+        eq
+    )
     v_states = states(bn, v)
-    v_idx = Dict{Symbol,Int}(s => i for (i, s) in enumerate(v_states))
+    v_idx = Dict{Symbol, Int}(s => i for (i, s) in enumerate(v_states))
     arg_states = Vector{Vector{Symbol}}()
     for p in pa_v
         push!(arg_states, states(bn, p))
@@ -133,20 +139,24 @@ dictionary of deterministic `equations` mapping each endogenous variable `:V` to
 If `exogenous_parents` omits an endogenous variable `:V`, it defaults to `[Symbol(:U_, V)]`
 when that exogenous variable exists in `exogenous_priors`, or `Symbol[]` otherwise.
 """
-function StructuralCausalModel(bn::BayesNet,
-                               exogenous_priors::AbstractDict{Symbol},
-                               equations::AbstractDict{Symbol};
-                               exogenous_parents::AbstractDict{Symbol}=Dict{Symbol,
-                                                                            Vector{Symbol}}(),
-                               atol::Real=DEFAULT_ATOL)
-    validate(bn; closed=true, unique_names=true)
+function StructuralCausalModel(
+        bn::BayesNet,
+        exogenous_priors::AbstractDict{Symbol},
+        equations::AbstractDict{Symbol};
+        exogenous_parents::AbstractDict{Symbol} = Dict{
+            Symbol,
+            Vector{Symbol},
+        }(),
+        atol::Real = DEFAULT_ATOL
+    )
+    validate(bn; closed = true, unique_names = true)
     bn_copy = deepcopy(bn)
     endo_names = variable_names(bn_copy)
     endo_set = Set(endo_names)
 
     exog_order = sort!(collect(Symbol, keys(exogenous_priors)))
-    priors = Dict{Symbol,FiniteKernel}()
-    exog_states = Dict{Symbol,Vector{Symbol}}()
+    priors = Dict{Symbol, FiniteKernel}()
+    exog_states = Dict{Symbol, Vector{Symbol}}()
     for u in exog_order
         u in endo_set &&
             throw(ArgumentError("exogenous variable :$u clashes with an endogenous variable"))
@@ -155,9 +165,9 @@ function StructuralCausalModel(bn::BayesNet,
         exog_states[u] = collect(Symbol, labels(only(factors(k.codom))))
     end
 
-    exog_pa = Dict{Symbol,Vector{Symbol}}()
-    eqs = Dict{Symbol,Any}()
-    tables = Dict{Symbol,Array{Int}}()
+    exog_pa = Dict{Symbol, Vector{Symbol}}()
+    eqs = Dict{Symbol, Any}()
+    tables = Dict{Symbol, Array{Int}}()
     for v in endo_names
         haskey(equations, v) ||
             throw(ArgumentError("missing structural equation for endogenous variable :$v"))
@@ -183,13 +193,15 @@ function StructuralCausalModel(bn::BayesNet,
 end
 
 # Exact finite-partition inverse-CDF (comonotonic / quantile coupling) lift of a CPT.
-function _inverse_cdf_lift(v::Symbol, v_states::Vector{Symbol},
-                           pa_dims::Tuple, cpt_arr::Array{Float64})
+function _inverse_cdf_lift(
+        v::Symbol, v_states::Vector{Symbol},
+        pa_dims::Tuple, cpt_arr::Array{Float64}
+    )
     K = length(v_states)
     u_name = Symbol(:U_, v)
     # Gather cumulative probabilities F[c, k] for every parent configuration c.
     breaks = Float64[0.0, 1.0]
-    cdf_slices = Dict{CartesianIndex,Vector{Float64}}()
+    cdf_slices = Dict{CartesianIndex, Vector{Float64}}()
     for c in CartesianIndices(pa_dims)
         cdf = Vector{Float64}(undef, K)
         acc = 0.0
@@ -213,7 +225,7 @@ function _inverse_cdf_lift(v::Symbol, v_states::Vector{Symbol},
     sort!(breaks)
     uniq = Float64[breaks[1]]
     for b in breaks[2:end]
-        if b - uniq[end] > 1e-14
+        if b - uniq[end] > 1.0e-14
             push!(uniq, b)
         end
     end
@@ -248,19 +260,21 @@ function _inverse_cdf_lift(v::Symbol, v_states::Vector{Symbol},
 end
 
 # Exact independent response-function lift of a CPT (non-zero probability responses only).
-function _independent_response_lift(v::Symbol, v_states::Vector{Symbol},
-                                    pa_dims::Tuple, cpt_arr::Array{Float64},
-                                    max_states::Integer)
+function _independent_response_lift(
+        v::Symbol, v_states::Vector{Symbol},
+        pa_dims::Tuple, cpt_arr::Array{Float64},
+        max_states::Integer
+    )
     K = length(v_states)
     u_name = Symbol(:U_, v)
     configs = collect(CartesianIndices(pa_dims))
     M = length(configs)
     # Collect positive-probability states per parent configuration to avoid blowing up
     # on deterministic rows.
-    pos_states = Vector{Vector{Tuple{Int,Float64}}}(undef, M)
+    pos_states = Vector{Vector{Tuple{Int, Float64}}}(undef, M)
     n_resp = big(1)
     for (i, c) in enumerate(configs)
-        row = Tuple{Int,Float64}[]
+        row = Tuple{Int, Float64}[]
         for k in 1:K
             p = cpt_arr[c, k]
             p > 0.0 && push!(row, (k, p))
@@ -294,9 +308,11 @@ function _independent_response_lift(v::Symbol, v_states::Vector{Symbol},
 end
 
 # Gumbel-Max Monte Carlo discretization lift of a CPT (Oberst & Sontag 2019).
-function _gumbel_max_lift(v::Symbol, v_states::Vector{Symbol},
-                          pa_dims::Tuple, cpt_arr::Array{Float64},
-                          n_samples::Integer, rng::AbstractRNG)
+function _gumbel_max_lift(
+        v::Symbol, v_states::Vector{Symbol},
+        pa_dims::Tuple, cpt_arr::Array{Float64},
+        n_samples::Integer, rng::AbstractRNG
+    )
     K = length(v_states)
     R = Int(n_samples)
     R >= 1 || throw(ArgumentError("n_samples must be at least 1, got $n_samples"))
@@ -351,23 +367,25 @@ Because observational/interventional CPTs do not uniquely identify Rung-3 counte
 - `:gumbel_max`: Gumbel–Max structural equations discretised over `n_samples` i.i.d. Gumbel
   draws from `rng`.
 """
-function StructuralCausalModel(m::BayesModel;
-                               mechanism::Symbol=:inverse_cdf,
-                               n_samples::Integer=1000,
-                               rng::AbstractRNG=default_rng(),
-                               max_states::Integer=DEFAULT_MAX_STATES,
-                               atol::Real=DEFAULT_ATOL)
+function StructuralCausalModel(
+        m::BayesModel;
+        mechanism::Symbol = :inverse_cdf,
+        n_samples::Integer = 1000,
+        rng::AbstractRNG = default_rng(),
+        max_states::Integer = DEFAULT_MAX_STATES,
+        atol::Real = DEFAULT_ATOL
+    )
     mechanism in (:inverse_cdf, :independent, :gumbel_max) ||
         throw(ArgumentError("mechanism must be :inverse_cdf, :independent, or :gumbel_max, got :$mechanism"))
-    validate(m; closed=true, unique_names=true, semantics=true, atol=atol)
+    validate(m; closed = true, unique_names = true, semantics = true, atol = atol)
     bn = deepcopy(syntax(m))
     order = topological_order(bn)
 
     exog_order = Symbol[]
-    priors = Dict{Symbol,FiniteKernel}()
-    exog_pa = Dict{Symbol,Vector{Symbol}}()
-    eqs = Dict{Symbol,Any}()
-    tables = Dict{Symbol,Array{Int}}()
+    priors = Dict{Symbol, FiniteKernel}()
+    exog_pa = Dict{Symbol, Vector{Symbol}}()
+    eqs = Dict{Symbol, Any}()
+    tables = Dict{Symbol, Array{Int}}()
 
     for vid in order
         v = variable_name(bn, vid)
@@ -424,25 +442,27 @@ The deterministic structural equations ``f_i`` of `scm`, keyed by endogenous var
 structural_equations(scm::StructuralCausalModel) = scm.equations
 
 function Base.show(io::IO, scm::StructuralCausalModel)
-    return print(io, "StructuralCausalModel(", nparts(scm.syntax, :Variable),
-                 " endogenous, ", length(scm.exogenous_order), " exogenous)")
+    return print(
+        io, "StructuralCausalModel(", nparts(scm.syntax, :Variable),
+        " endogenous, ", length(scm.exogenous_order), " exogenous)"
+    )
 end
 
 # Step 2 (Action): replace structural equations of intervened variables with constants.
-function _normalize_iv_dict(bn::BayesNet, iv::Pair{Symbol,Symbol})
+function _normalize_iv_dict(bn::BayesNet, iv::Pair{Symbol, Symbol})
     _check_state(bn, iv.first, iv.second)
-    return Dict{Symbol,Symbol}(iv.first => iv.second)
+    return Dict{Symbol, Symbol}(iv.first => iv.second)
 end
-function _normalize_iv_dict(bn::BayesNet, ivs::AbstractVector{<:Pair{Symbol,Symbol}})
-    d = Dict{Symbol,Symbol}()
+function _normalize_iv_dict(bn::BayesNet, ivs::AbstractVector{<:Pair{Symbol, Symbol}})
+    d = Dict{Symbol, Symbol}()
     for (x, s) in ivs
         _check_state(bn, x, s)
         d[x] = s
     end
     return d
 end
-function _normalize_iv_dict(bn::BayesNet, ivs::AbstractDict{Symbol,Symbol})
-    d = Dict{Symbol,Symbol}()
+function _normalize_iv_dict(bn::BayesNet, ivs::AbstractDict{Symbol, Symbol})
+    d = Dict{Symbol, Symbol}()
     for (x, s) in ivs
         _check_state(bn, x, s)
         d[x] = s
@@ -450,18 +470,24 @@ function _normalize_iv_dict(bn::BayesNet, ivs::AbstractDict{Symbol,Symbol})
     return d
 end
 
-function do_intervention(scm::StructuralCausalModel, iv::Pair{Symbol,Symbol})
+function do_intervention(scm::StructuralCausalModel, iv::Pair{Symbol, Symbol})
     return do_intervention(scm, [iv])
 end
 
-function do_intervention(scm::StructuralCausalModel,
-                         ivs::Union{AbstractVector{<:Pair{Symbol,Symbol}},
-                                    AbstractDict{Symbol,Symbol}})
+function do_intervention(
+        scm::StructuralCausalModel,
+        ivs::Union{
+            AbstractVector{<:Pair{Symbol, Symbol}},
+            AbstractDict{Symbol, Symbol},
+        }
+    )
     iv_dict = _normalize_iv_dict(scm.syntax, ivs)
     isempty(iv_dict) && return scm
     new_syn = do_intervention(scm.syntax, collect(pairs(iv_dict)))
-    new_exog_pa = Dict{Symbol,Vector{Symbol}}(k => copy(v)
-                                              for (k, v) in scm.exogenous_parents)
+    new_exog_pa = Dict{Symbol, Vector{Symbol}}(
+        k => copy(v)
+            for (k, v) in scm.exogenous_parents
+    )
     new_eqs = copy(scm.equations)
     new_tables = copy(scm.tables)
     for (x, s) in iv_dict
@@ -470,9 +496,11 @@ function do_intervention(scm::StructuralCausalModel,
         new_eqs[x] = s
         new_tables[x] = fill(idx)
     end
-    return StructuralCausalModel(new_syn, copy(scm.exogenous_order),
-                                 copy(scm.exogenous_priors), new_exog_pa,
-                                 new_eqs, new_tables)
+    return StructuralCausalModel(
+        new_syn, copy(scm.exogenous_order),
+        copy(scm.exogenous_priors), new_exog_pa,
+        new_eqs, new_tables
+    )
 end
 
 # Fast deterministic evaluation plan for an SCM restricted to a topological variable list.
@@ -484,8 +512,10 @@ struct _SCMEvalPlan
     strides::Vector{Vector{Int}}
 end
 
-function _build_eval_plan(scm::StructuralCausalModel, active_endo::Vector{Int},
-                          u_pos::Dict{Symbol,Int})
+function _build_eval_plan(
+        scm::StructuralCausalModel, active_endo::Vector{Int},
+        u_pos::Dict{Symbol, Int}
+    )
     bn = scm.syntax
     n_endo = nparts(bn, :Variable)
     order_all = topological_order(bn)
@@ -512,8 +542,10 @@ function _build_eval_plan(scm::StructuralCausalModel, active_endo::Vector{Int},
     return _SCMEvalPlan(order, v_pa_pos, u_pa_pos, tables, strides)
 end
 
-@inline function _eval_plan!(endo_vals::Vector{Int}, plan::_SCMEvalPlan,
-                             u_ci::CartesianIndex)
+@inline function _eval_plan!(
+        endo_vals::Vector{Int}, plan::_SCMEvalPlan,
+        u_ci::CartesianIndex
+    )
     @inbounds for k in eachindex(plan.order)
         idx = 1
         st = plan.strides[k]
@@ -535,13 +567,15 @@ function _active_ancestors(bn::BayesNet, vars::Vector{Symbol})
     isempty(vars) && return Int[]
     pa, _ = _dag_adjacency(bn)
     starts = _resolve_var_ids(bn, vars)
-    return _traverse_ids(pa, starts; include_self=true)
+    return _traverse_ids(pa, starts; include_self = true)
 end
 
-function _exog_info(scm::StructuralCausalModel, u_list::Vector{Symbol},
-                    max_states::Integer)
+function _exog_info(
+        scm::StructuralCausalModel, u_list::Vector{Symbol},
+        max_states::Integer
+    )
     dims = Int[length(only(factors(scm.exogenous_priors[u].codom))) for u in u_list]
-    total = prod(BigInt.(dims); init=big(1))
+    total = prod(BigInt.(dims); init = big(1))
     total <= max_states ||
         throw(ModelTooLargeError(Int(min(total, typemax(Int))), Int(max_states)))
     probs = Vector{Vector{Float64}}(undef, length(u_list))
@@ -574,12 +608,14 @@ of `ancestors(scm, keys(evidence); include_self = true)`. Throws
 [`ImpossibleEvidenceError`](@ref) if the evidence has probability zero under `scm`, and
 [`ModelTooLargeError`](@ref) if the exogenous state space exceeds `max_states`.
 """
-function abduct(scm::StructuralCausalModel, evidence;
-                active_only::Bool=false,
-                max_states::Integer=DEFAULT_MAX_STATES)
+function abduct(
+        scm::StructuralCausalModel, evidence;
+        active_only::Bool = false,
+        max_states::Integer = DEFAULT_MAX_STATES
+    )
     ev = _evidence_dict(evidence)
     bn = scm.syntax
-    ev_pairs = Tuple{Int,Int}[]
+    ev_pairs = Tuple{Int, Int}[]
     for (x, s) in ev
         vid = _check_state(bn, x, s)
         sid = findfirst(==(s), states(bn, vid))
@@ -600,7 +636,7 @@ function abduct(scm::StructuralCausalModel, evidence;
     end
 
     u_dims, u_probs, u_axes = _exog_info(scm, u_list, max_states)
-    u_pos = Dict{Symbol,Int}(u => i for (i, u) in enumerate(u_list))
+    u_pos = Dict{Symbol, Int}(u => i for (i, u) in enumerate(u_list))
     plan = _build_eval_plan(scm, active_endo, u_pos)
 
     out = zeros(Float64, u_dims)
@@ -646,9 +682,11 @@ three-step Abduction – Action – Prediction algorithm [Pearl2009](@cite):
 Irrelevant exogenous variables outside the causal ancestry of `evidence` and `query` are
 pruned automatically. Throws [`ImpossibleEvidenceError`](@ref) when ``P(E = e) = 0``.
 """
-function counterfactual(scm::StructuralCausalModel, query, intervention,
-                        evidence=Dict{Symbol,Symbol}();
-                        max_states::Integer=DEFAULT_MAX_STATES)
+function counterfactual(
+        scm::StructuralCausalModel, query, intervention,
+        evidence = Dict{Symbol, Symbol}();
+        max_states::Integer = DEFAULT_MAX_STATES
+    )
     q_vars = _as_symbol_vec(query)
     isempty(q_vars) && throw(ArgumentError("query must contain at least one variable"))
     allunique(q_vars) || throw(ArgumentError("query variables repeat: $q_vars"))
@@ -656,7 +694,7 @@ function counterfactual(scm::StructuralCausalModel, query, intervention,
     q_ids = Int[variable_id(bn, q) for q in q_vars]
 
     ev = _evidence_dict(evidence)
-    ev_pairs = Tuple{Int,Int}[]
+    ev_pairs = Tuple{Int, Int}[]
     for (x, s) in ev
         vid = _check_state(bn, x, s)
         sid = findfirst(==(s), states(bn, vid))
@@ -682,7 +720,7 @@ function counterfactual(scm::StructuralCausalModel, query, intervention,
     end
     u_list = Symbol[u for u in scm.exogenous_order if u in needed_u]
     u_dims, u_probs, _ = _exog_info(scm, u_list, max_states)
-    u_pos = Dict{Symbol,Int}(u => i for (i, u) in enumerate(u_list))
+    u_pos = Dict{Symbol, Int}(u => i for (i, u) in enumerate(u_list))
 
     fact_plan = _build_eval_plan(scm, ev_endo, u_pos)
     cf_plan = _build_eval_plan(scm_do, q_endo, u_pos)
@@ -732,8 +770,10 @@ function counterfactual(scm::StructuralCausalModel, query, intervention,
     return FiniteKernel(FiniteSpace(), Q_space, q_mass)
 end
 
-function _resolve_alt_state(bn::BayesNet, var::Symbol, state::Symbol,
-                            alt::Union{Nothing,Symbol})
+function _resolve_alt_state(
+        bn::BayesNet, var::Symbol, state::Symbol,
+        alt::Union{Nothing, Symbol}
+    )
     _check_state(bn, var, state)
     sts = states(bn, var)
     if alt !== nothing
@@ -762,17 +802,21 @@ the probability that `effect` (`Y = y`) would not have occurred had `cause` take
 counterfactual value `cause_alt` (`X = x'`), given that both `X = x` and `Y = y` actually
 occurred. For binary `X`, `cause_alt` defaults to the other state of `X`.
 """
-function probability_of_necessity(scm::StructuralCausalModel,
-                                  cause::Pair{Symbol,Symbol},
-                                  effect::Pair{Symbol,Symbol};
-                                  cause_alt::Union{Nothing,Symbol}=nothing,
-                                  max_states::Integer=DEFAULT_MAX_STATES)
+function probability_of_necessity(
+        scm::StructuralCausalModel,
+        cause::Pair{Symbol, Symbol},
+        effect::Pair{Symbol, Symbol};
+        cause_alt::Union{Nothing, Symbol} = nothing,
+        max_states::Integer = DEFAULT_MAX_STATES
+    )
     x_var, x_val = cause
     y_var, y_val = effect
     x_alt = _resolve_alt_state(scm.syntax, x_var, x_val, cause_alt)
     _check_state(scm.syntax, y_var, y_val)
-    cf = counterfactual(scm, y_var, x_var => x_alt, Dict(x_var => x_val, y_var => y_val);
-                        max_states=max_states)
+    cf = counterfactual(
+        scm, y_var, x_var => x_alt, Dict(x_var => x_val, y_var => y_val);
+        max_states = max_states
+    )
     return 1.0 - probability(cf, y_val)
 end
 
@@ -792,18 +836,22 @@ the probability that intervening to set `X = x` would produce `Y = y` in a situa
 actually `X = x'` and `Y = y'`. For binary `X` and `Y`, `cause_alt` and `effect_alt`
 default to the complementary states.
 """
-function probability_of_sufficiency(scm::StructuralCausalModel,
-                                    cause::Pair{Symbol,Symbol},
-                                    effect::Pair{Symbol,Symbol};
-                                    cause_alt::Union{Nothing,Symbol}=nothing,
-                                    effect_alt::Union{Nothing,Symbol}=nothing,
-                                    max_states::Integer=DEFAULT_MAX_STATES)
+function probability_of_sufficiency(
+        scm::StructuralCausalModel,
+        cause::Pair{Symbol, Symbol},
+        effect::Pair{Symbol, Symbol};
+        cause_alt::Union{Nothing, Symbol} = nothing,
+        effect_alt::Union{Nothing, Symbol} = nothing,
+        max_states::Integer = DEFAULT_MAX_STATES
+    )
     x_var, x_val = cause
     y_var, y_val = effect
     x_alt = _resolve_alt_state(scm.syntax, x_var, x_val, cause_alt)
     y_alt = _resolve_alt_state(scm.syntax, y_var, y_val, effect_alt)
-    cf = counterfactual(scm, y_var, x_var => x_val, Dict(x_var => x_alt, y_var => y_alt);
-                        max_states=max_states)
+    cf = counterfactual(
+        scm, y_var, x_var => x_val, Dict(x_var => x_alt, y_var => y_alt);
+        max_states = max_states
+    )
     return probability(cf, y_val)
 end
 
@@ -824,11 +872,13 @@ evaluated jointly across both counterfactual worlds ``\\mathrm{do}(X = x)`` and
 ``\\mathrm{do}(X = x')`` sharing the same exogenous noise ``U``. For binary `X` and `Y`,
 satisfies ``\\mathrm{PNS} = P(X=x, Y=y)\\,\\mathrm{PN} + P(X=x', Y=y')\\,\\mathrm{PS}``.
 """
-function probability_of_necessity_and_sufficiency(scm::StructuralCausalModel,
-                                                  cause::Pair{Symbol,Symbol},
-                                                  effect::Pair{Symbol,Symbol};
-                                                  cause_alt::Union{Nothing,Symbol}=nothing,
-                                                  max_states::Integer=DEFAULT_MAX_STATES)
+function probability_of_necessity_and_sufficiency(
+        scm::StructuralCausalModel,
+        cause::Pair{Symbol, Symbol},
+        effect::Pair{Symbol, Symbol};
+        cause_alt::Union{Nothing, Symbol} = nothing,
+        max_states::Integer = DEFAULT_MAX_STATES
+    )
     x_var, x_val = cause
     y_var, y_val = effect
     bn = scm.syntax
@@ -849,7 +899,7 @@ function probability_of_necessity_and_sufficiency(scm::StructuralCausalModel,
     end
     u_list = Symbol[u for u in scm.exogenous_order if u in needed_u]
     u_dims, u_probs, _ = _exog_info(scm, u_list, max_states)
-    u_pos = Dict{Symbol,Int}(u => i for (i, u) in enumerate(u_list))
+    u_pos = Dict{Symbol, Int}(u => i for (i, u) in enumerate(u_list))
 
     plan_x = _build_eval_plan(scm_x, q_endo, u_pos)
     plan_xp = _build_eval_plan(scm_xp, q_endo, u_pos)

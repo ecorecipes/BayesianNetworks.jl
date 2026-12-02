@@ -13,7 +13,7 @@ using OrderedCollections: OrderedDict
 using Graphviz_jll: Graphviz_jll
 
 export Expression, Statement, Attributes, Graph, Digraph, Subgraph, Node, NodeID, Edge,
-       pprint, run_graphviz
+    pprint, run_graphviz
 
 # AST
 #####
@@ -38,7 +38,7 @@ abstract type Statement <: Expression end
 
 Graphviz attribute list: an `OrderedDict{Symbol, String}`, printed in insertion order.
 """
-const Attributes = OrderedDict{Symbol,String}
+const Attributes = OrderedDict{Symbol, String}
 
 _attr_value(v) = v isa AbstractString ? String(v) : string(v)
 as_attributes(attrs::Attributes) = attrs
@@ -66,17 +66,21 @@ struct Graph <: Expression
     edge_attrs::Attributes
 end
 
-function Graph(; name::AbstractString="g", directed::Bool=false,
-               prog::AbstractString="dot", stmts::Vector{Statement}=Statement[],
-               graph_attrs::AbstractDict=Attributes(),
-               node_attrs::AbstractDict=Attributes(),
-               edge_attrs::AbstractDict=Attributes())
-    return Graph(String(name), directed, String(prog), stmts, as_attributes(graph_attrs),
-                 as_attributes(node_attrs), as_attributes(edge_attrs))
+function Graph(;
+        name::AbstractString = "g", directed::Bool = false,
+        prog::AbstractString = "dot", stmts::Vector{Statement} = Statement[],
+        graph_attrs::AbstractDict = Attributes(),
+        node_attrs::AbstractDict = Attributes(),
+        edge_attrs::AbstractDict = Attributes()
+    )
+    return Graph(
+        String(name), directed, String(prog), stmts, as_attributes(graph_attrs),
+        as_attributes(node_attrs), as_attributes(edge_attrs)
+    )
 end
 
 function Graph(name::AbstractString, stmts::Vector{Statement}; kw...)
-    return Graph(; name=name, directed=false, stmts=stmts, kw...)
+    return Graph(; name = name, directed = false, stmts = stmts, kw...)
 end
 
 """
@@ -85,7 +89,7 @@ end
 A directed [`Graph`](@ref), printed as `digraph name { ... }`.
 """
 function Digraph(name::AbstractString, stmts::Vector{Statement}; kw...)
-    return Graph(; name=name, directed=true, stmts=stmts, kw...)
+    return Graph(; name = name, directed = true, stmts = stmts, kw...)
 end
 
 """
@@ -101,12 +105,16 @@ struct Subgraph <: Statement
     edge_attrs::Attributes
 end
 
-function Subgraph(name::AbstractString, stmts::Vector{Statement};
-                  graph_attrs::AbstractDict=Attributes(),
-                  node_attrs::AbstractDict=Attributes(),
-                  edge_attrs::AbstractDict=Attributes())
-    return Subgraph(String(name), stmts, as_attributes(graph_attrs),
-                    as_attributes(node_attrs), as_attributes(edge_attrs))
+function Subgraph(
+        name::AbstractString, stmts::Vector{Statement};
+        graph_attrs::AbstractDict = Attributes(),
+        node_attrs::AbstractDict = Attributes(),
+        edge_attrs::AbstractDict = Attributes()
+    )
+    return Subgraph(
+        String(name), stmts, as_attributes(graph_attrs),
+        as_attributes(node_attrs), as_attributes(edge_attrs)
+    )
 end
 
 """
@@ -132,8 +140,10 @@ struct NodeID <: Expression
     port::String
     anchor::String
 end
-function NodeID(name::AbstractString, port::AbstractString="",
-                anchor::AbstractString="")
+function NodeID(
+        name::AbstractString, port::AbstractString = "",
+        anchor::AbstractString = ""
+    )
     return NodeID(String(name), String(port), String(anchor))
 end
 
@@ -151,8 +161,10 @@ end
 Edge(path::Vector{NodeID}, attrs::AbstractDict) = Edge(path, as_attributes(attrs))
 Edge(path::Vector{NodeID}; attrs...) = Edge(path, as_attributes(Dict(attrs)))
 function Edge(path::AbstractVector{<:AbstractString}, attrs::AbstractDict)
-    return Edge(map(NodeID, path),
-                attrs)
+    return Edge(
+        map(NodeID, path),
+        attrs
+    )
 end
 Edge(path::AbstractVector{<:AbstractString}; attrs...) = Edge(map(NodeID, path); attrs...)
 
@@ -169,8 +181,10 @@ Print the DOT source of a [`Graph`](@ref) or of a single statement.
 pprint(expr::Expression) = pprint(stdout, expr)
 pprint(io::IO, expr::Expression) = pprint(io, expr, 0)
 
-function _pprint_attrs(io::IO, attrs::Attributes, n::Int=0; pre::String="",
-                       post::String="")
+function _pprint_attrs(
+        io::IO, attrs::Attributes, n::Int = 0; pre::String = "",
+        post::String = ""
+    )
     isempty(attrs) && return nothing
     _indent(io, n)
     print(io, pre, " [")
@@ -183,11 +197,11 @@ function _pprint_attrs(io::IO, attrs::Attributes, n::Int=0; pre::String="",
 end
 
 function _pprint_body(io::IO, g, n::Int, directed::Bool)
-    _pprint_attrs(io, g.graph_attrs, n + 2; pre="graph", post=";\n")
-    _pprint_attrs(io, g.node_attrs, n + 2; pre="node", post=";\n")
-    _pprint_attrs(io, g.edge_attrs, n + 2; pre="edge", post=";\n")
+    _pprint_attrs(io, g.graph_attrs, n + 2; pre = "graph", post = ";\n")
+    _pprint_attrs(io, g.node_attrs, n + 2; pre = "node", post = ";\n")
+    _pprint_attrs(io, g.edge_attrs, n + 2; pre = "edge", post = ";\n")
     for stmt in g.stmts
-        pprint(io, stmt, n + 2; directed=directed)
+        pprint(io, stmt, n + 2; directed = directed)
         println(io)
     end
     return nothing
@@ -202,7 +216,7 @@ function pprint(io::IO, graph::Graph, n::Int)
     return nothing
 end
 
-function pprint(io::IO, sub::Subgraph, n::Int; directed::Bool=false)
+function pprint(io::IO, sub::Subgraph, n::Int; directed::Bool = false)
     _indent(io, n)
     isempty(sub.name) ? println(io, "{") : println(io, "subgraph ", sub.name, " {")
     _pprint_body(io, sub, n, directed)
@@ -211,7 +225,7 @@ function pprint(io::IO, sub::Subgraph, n::Int; directed::Bool=false)
     return nothing
 end
 
-function pprint(io::IO, node::Node, n::Int; directed::Bool=false)
+function pprint(io::IO, node::Node, n::Int; directed::Bool = false)
     _indent(io, n)
     print(io, node.name)
     _pprint_attrs(io, node.attrs)
@@ -226,7 +240,7 @@ function pprint(io::IO, node::NodeID, n::Int)
     return nothing
 end
 
-function pprint(io::IO, edge::Edge, n::Int; directed::Bool=false)
+function pprint(io::IO, edge::Edge, n::Int; directed::Bool = false)
     _indent(io, n)
     for (i, node) in enumerate(edge.path)
         i > 1 && print(io, directed ? " -> " : " -- ")
@@ -251,9 +265,11 @@ the current platform, so no layout program can be run.
 struct UnavailableGraphvizError <: Exception end
 
 function Base.showerror(io::IO, ::UnavailableGraphvizError)
-    return print(io,
-                 "UnavailableGraphvizError: Graphviz_jll provides no binaries for this ",
-                 "platform, so DOT sources cannot be rendered")
+    return print(
+        io,
+        "UnavailableGraphvizError: Graphviz_jll provides no binaries for this ",
+        "platform, so DOT sources cannot be rendered"
+    )
 end
 
 """
@@ -267,8 +283,10 @@ struct UnknownLayoutProgramError <: Exception
 end
 
 function Base.showerror(io::IO, e::UnknownLayoutProgramError)
-    return print(io, "UnknownLayoutProgramError: ", repr(e.prog),
-                 " is not a Graphviz layout program")
+    return print(
+        io, "UnknownLayoutProgramError: ", repr(e.prog),
+        " is not a Graphviz layout program"
+    )
 end
 
 const LAYOUT_PROGRAMS = ("dot", "neato", "fdp", "sfdp", "twopi", "circo")
@@ -279,8 +297,10 @@ const LAYOUT_PROGRAMS = ("dot", "neato", "fdp", "sfdp", "twopi", "circo")
 Lay `graph` out by running the Graphviz program `prog` from `Graphviz_jll` on its DOT
 source and write the output in `format` to `io` (or return a readable `IOBuffer`).
 """
-function run_graphviz(io::IO, graph::Graph; prog::Union{AbstractString,Nothing}=nothing,
-                      format::AbstractString="svg")
+function run_graphviz(
+        io::IO, graph::Graph; prog::Union{AbstractString, Nothing} = nothing,
+        format::AbstractString = "svg"
+    )
     p = String(prog === nothing ? graph.prog : prog)
     p in LAYOUT_PROGRAMS || throw(UnknownLayoutProgramError(p))
     Graphviz_jll.is_available() || throw(UnavailableGraphvizError())
@@ -288,8 +308,8 @@ function run_graphviz(io::IO, graph::Graph; prog::Union{AbstractString,Nothing}=
     # binaries need; interpolating a `Cmd` into a backtick expression keeps only its
     # arguments, so the environment and directory are copied over explicitly.
     base = getproperty(Graphviz_jll, Symbol(p))()
-    cmd = Cmd(Cmd(vcat(base.exec, ["-T" * String(format)])); env=base.env, dir=base.dir)
-    open(cmd, io; write=true) do gv
+    cmd = Cmd(Cmd(vcat(base.exec, ["-T" * String(format)])); env = base.env, dir = base.dir)
+    open(cmd, io; write = true) do gv
         return pprint(gv, graph)
     end
     return nothing
@@ -301,6 +321,6 @@ function run_graphviz(graph::Graph; kw...)
     return seekstart(io)
 end
 
-Base.show(io::IO, ::MIME"image/svg+xml", g::Graph) = run_graphviz(io, g; format="svg")
+Base.show(io::IO, ::MIME"image/svg+xml", g::Graph) = run_graphviz(io, g; format = "svg")
 
 end # module

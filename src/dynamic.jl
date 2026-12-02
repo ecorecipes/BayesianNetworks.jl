@@ -51,7 +51,9 @@ is `(:X, 2)` and `lag_of(:X)` is `(:X, 0)`.
 function lag_of(name::Symbol)
     m = match(_LAG_PATTERN, String(name))
     m === nothing && return (name, 0)
-    return (Symbol(m.captures[1]), parse(Int, m.captures[2]))
+    base, lag = m.captures[1], m.captures[2]
+    (base === nothing || lag === nothing) && return (name, 0)
+    return (Symbol(base), parse(Int, lag))
 end
 
 """
@@ -86,9 +88,13 @@ name has no `_t` suffix.
 """
 function time_index(name::Symbol)
     m = match(_TIME_PATTERN, String(name))
-    m === nothing &&
-        throw(ArgumentError("$name is not a time-indexed name of the form X_t"))
-    return (Symbol(m.captures[1]), parse(Int, m.captures[2]))
+    if m !== nothing
+        base, idx = m.captures[1], m.captures[2]
+        if base !== nothing && idx !== nothing
+            return (Symbol(base), parse(Int, idx))
+        end
+    end
+    throw(ArgumentError("$name is not a time-indexed name of the form X_t"))
 end
 
 """
@@ -109,7 +115,8 @@ function slice_variables(bn::AbstractBayesNet, t::Integer)
     for x in variable_names(bn)
         m = match(_TIME_PATTERN, String(x))
         m === nothing && continue
-        parse(Int, m.captures[2]) == t && push!(out, x)
+        idx = m.captures[2]
+        idx !== nothing && parse(Int, idx) == t && push!(out, x)
     end
     return out
 end
@@ -133,7 +140,9 @@ function horizon(bn::AbstractBayesNet)
     for x in variable_names(bn)
         m = match(_TIME_PATTERN, String(x))
         m === nothing && continue
-        h = max(h, parse(Int, m.captures[2]))
+        idx = m.captures[2]
+        idx === nothing && continue
+        h = max(h, parse(Int, idx))
     end
     return h
 end
@@ -160,7 +169,7 @@ end
 
 # The recorded unrolling of `m`, or a `NotUnrolledError` naming the operation and the
 # template variable that asked for it.
-function _unrolling(m::BayesModel, operation::Symbol, x::Union{Symbol,Nothing}=nothing)
+function _unrolling(m::BayesModel, operation::Symbol, x::Union{Symbol, Nothing} = nothing)
     is_unrolled(m) || throw(NotUnrolledError(operation, x))
     return extras(m)[UNROLLED_EXTRA]
 end
@@ -218,12 +227,18 @@ struct DynamicBayesNet
 end
 
 function _max_lag(transition::AbstractBayesNet)
-    return max(1, maximum((last(lag_of(x)) for x in variable_names(transition));
-                          init=0))
+    return max(
+        1, maximum(
+            (last(lag_of(x)) for x in variable_names(transition));
+            init = 0
+        )
+    )
 end
 
-function DynamicBayesNet(initial::BayesNet, transition::BayesNet;
-                         lags::Integer=_max_lag(transition), validate::Bool=true)
+function DynamicBayesNet(
+        initial::BayesNet, transition::BayesNet;
+        lags::Integer = _max_lag(transition), validate::Bool = true
+    )
     lags >= 1 || throw(ArgumentError("lags must be at least 1, got $lags"))
     dbn = DynamicBayesNet(initial, transition, Int(lags))
     validate && BayesianNetworks.validate(dbn)
@@ -282,9 +297,11 @@ function Base.hash(d::DynamicBayesNet, h::UInt)
 end
 
 function Base.show(io::IO, dbn::DynamicBayesNet)
-    return print(io, "DynamicBayesNet(", length(current_variables(dbn)),
-                 " variables per slice, ", length(lagged_variables(dbn)),
-                 " lagged inputs, lags = ", dbn.lags, ")")
+    return print(
+        io, "DynamicBayesNet(", length(current_variables(dbn)),
+        " variables per slice, ", length(lagged_variables(dbn)),
+        " lagged inputs, lags = ", dbn.lags, ")"
+    )
 end
 
 # Validation
@@ -315,63 +332,95 @@ lagged inputs, must be acyclic), then [`DynamicTemplateError`](@ref)s for
 function validation_errors(dbn::DynamicBayesNet)
     errs = Exception[]
     ini, tr, L = dbn.initial, dbn.transition, dbn.lags
-    append!(errs, validation_errors(ini; closed=true, unique_names=true))
-    append!(errs, validation_errors(tr; unique_names=true))
+    append!(errs, validation_errors(ini; closed = true, unique_names = true))
+    append!(errs, validation_errors(tr; unique_names = true))
     isempty(errs) || return errs
     current = Set(current_variables(dbn))
     for x in variable_names(tr)
         base, k = lag_of(x)
         if k == 0
             has_mechanism(tr, x) ||
-                push!(errs,
-                      DynamicTemplateError(:missing_mechanism, x,
-                                           "current variable of the transition has no mechanism"))
+                push!(
+                errs,
+                DynamicTemplateError(
+                    :missing_mechanism, x,
+                    "current variable of the transition has no mechanism"
+                )
+            )
             continue
         end
         has_mechanism(tr, x) &&
-            push!(errs,
-                  DynamicTemplateError(:lagged_mechanism, x,
-                                       "lagged variable must not have a mechanism"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :lagged_mechanism, x,
+                "lagged variable must not have a mechanism"
+            )
+        )
         if !(base in current)
-            push!(errs,
-                  DynamicTemplateError(:unknown_base, x,
-                                       "its base :$base is not a current variable of the transition"))
+            push!(
+                errs,
+                DynamicTemplateError(
+                    :unknown_base, x,
+                    "its base :$base is not a current variable of the transition"
+                )
+            )
             continue
         end
         k <= L ||
             push!(errs, DynamicTemplateError(:lag, x, "lag $k exceeds lags = $L"))
         _state_table_of(tr, x) == _state_table_of(tr, base) ||
-            push!(errs,
-                  DynamicTemplateError(:states, x,
-                                       "states differ from those of :$base in the transition"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :states, x,
+                "states differ from those of :$base in the transition"
+            )
+        )
         space_ref(tr, x) == space_ref(tr, base) ||
-            push!(errs,
-                  DynamicTemplateError(:space_ref, x,
-                                       "space_ref differs from that of :$base in the transition"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :space_ref, x,
+                "space_ref differs from that of :$base in the transition"
+            )
+        )
     end
     expected = sort!([lagged(x, k) for x in current for k in 0:(L - 1)])
     actual = sort(variable_names(ini))
     if expected != actual
         missing_ = setdiff(expected, actual)
         extra = setdiff(actual, expected)
-        push!(errs,
-              DynamicTemplateError(:initial_variables,
-                                   isempty(missing_) ? first(extra) : first(missing_),
-                                   "the initial network must have exactly the variables " *
-                                   "X[t-k] for every current X and 0 <= k < $L; missing " *
-                                   "$(missing_), unexpected $(extra)"))
+        push!(
+            errs,
+            DynamicTemplateError(
+                :initial_variables,
+                isempty(missing_) ? first(extra) : first(missing_),
+                "the initial network must have exactly the variables " *
+                    "X[t-k] for every current X and 0 <= k < $L; missing " *
+                    "$(missing_), unexpected $(extra)"
+            )
+        )
         return errs
     end
     for x in actual
         base, _ = lag_of(x)
         _state_table_of(ini, x) == _state_table_of(tr, base) ||
-            push!(errs,
-                  DynamicTemplateError(:states, x,
-                                       "states in the initial network differ from those of :$base in the transition"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :states, x,
+                "states in the initial network differ from those of :$base in the transition"
+            )
+        )
         space_ref(ini, x) == space_ref(tr, base) ||
-            push!(errs,
-                  DynamicTemplateError(:space_ref, x,
-                                       "space_ref in the initial network differs from that of :$base in the transition"))
+            push!(
+            errs,
+            DynamicTemplateError(
+                :space_ref, x,
+                "space_ref in the initial network differs from that of :$base in the transition"
+            )
+        )
     end
     return errs
 end
@@ -433,20 +482,30 @@ function _add_slice!(out::BayesNet, template::BayesNet, t::Integer)
     for v in variables(template)
         x = _unrolled_name(variable_name(template, v), t)
         has_variable(out, x) && continue
-        add_variable!(out, x; states=states(template, v),
-                      space_ref=space_ref(template, v))
+        add_variable!(
+            out, x; states = states(template, v),
+            space_ref = space_ref(template, v)
+        )
     end
-    mmap = Dict{Int,Int}()
+    mmap = Dict{Int, Int}()
     for mech in mechanisms(template)
         x = variable_name(template, target(template, mech))
         mname = mechanism_name(template, mech)
-        mmap[mech] = add_mechanism!(out, _unrolled_name(x, t);
-                                    inputs=[_unrolled_name(variable_name(template, p), t)
-                                            for p in inputs(template, mech)],
-                                    name=_unrolled_mechanism_name(mname, x, t),
-                                    kernel_ref=_unrolled_ref(_set_kernel_ref(template,
-                                                                             mech),
-                                                             mname, x, t))
+        mmap[mech] = add_mechanism!(
+            out, _unrolled_name(x, t);
+            inputs = [
+                _unrolled_name(variable_name(template, p), t)
+                    for p in inputs(template, mech)
+            ],
+            name = _unrolled_mechanism_name(mname, x, t),
+            kernel_ref = _unrolled_ref(
+                _set_kernel_ref(
+                    template,
+                    mech
+                ),
+                mname, x, t
+            )
+        )
     end
     return mmap
 end
@@ -540,7 +599,7 @@ julia> round.(marginal(um, :Vegetation_3).table; digits = 4)
  0.5701
 ```
 """
-struct DynamicBayesModel{M<:BayesModel}
+struct DynamicBayesModel{M <: BayesModel}
     initial::M
     transition::M
     lags::Int
@@ -575,8 +634,10 @@ end
 
 function Base.show(io::IO, dm::DynamicBayesModel)
     nk = length(kernels(dm.initial)) + length(kernels(dm.transition))
-    print(io, "DynamicBayesModel(", length(current_variables(dm)),
-          " variables per slice, lags = ", dm.lags)
+    print(
+        io, "DynamicBayesModel(", length(current_variables(dm)),
+        " variables per slice, lags = ", dm.lags
+    )
     nk == 0 || print(io, ", ", nk, " kernel", nk == 1 ? "" : "s")
     return print(io, ")")
 end
@@ -589,7 +650,7 @@ end
 
 function _with_slice(dm::DynamicBayesModel, slice::Symbol, m::BayesModel)
     return slice == :initial ? DynamicBayesModel(m, dm.transition, dm.lags) :
-           DynamicBayesModel(dm.initial, m, dm.lags)
+        DynamicBayesModel(dm.initial, m, dm.lags)
 end
 
 """
@@ -599,25 +660,33 @@ end
 [`bind_kernel`](@ref) / [`bind_cpt`](@ref) on the initial or the transition model of
 `dm`; vectors of pairs are accepted as for models.
 """
-function bind_kernel(dm::DynamicBayesModel, b::Pair{Symbol,<:FiniteKernel};
-                     slice::Symbol=:transition, kw...)
+function bind_kernel(
+        dm::DynamicBayesModel, b::Pair{Symbol, <:FiniteKernel};
+        slice::Symbol = :transition, kw...
+    )
     return _with_slice(dm, slice, bind_kernel(_slice_model(dm, slice), b; kw...))
 end
 
-function bind_kernel(dm::DynamicBayesModel,
-                     bs::AbstractVector{<:Pair{Symbol,<:FiniteKernel}};
-                     kw...)
-    return foldl((acc, b) -> bind_kernel(acc, b; kw...), bs; init=dm)
+function bind_kernel(
+        dm::DynamicBayesModel,
+        bs::AbstractVector{<:Pair{Symbol, <:FiniteKernel}};
+        kw...
+    )
+    return foldl((acc, b) -> bind_kernel(acc, b; kw...), bs; init = dm)
 end
 
-function bind_cpt(dm::DynamicBayesModel, b::Pair{Symbol,<:AbstractArray};
-                  slice::Symbol=:transition, kw...)
+function bind_cpt(
+        dm::DynamicBayesModel, b::Pair{Symbol, <:AbstractArray};
+        slice::Symbol = :transition, kw...
+    )
     return _with_slice(dm, slice, bind_cpt(_slice_model(dm, slice), b; kw...))
 end
 
-function bind_cpt(dm::DynamicBayesModel, bs::AbstractVector{<:Pair{Symbol,<:AbstractArray}};
-                  kw...)
-    return foldl((acc, b) -> bind_cpt(acc, b; kw...), bs; init=dm)
+function bind_cpt(
+        dm::DynamicBayesModel, bs::AbstractVector{<:Pair{Symbol, <:AbstractArray}};
+        kw...
+    )
+    return foldl((acc, b) -> bind_cpt(acc, b; kw...), bs; init = dm)
 end
 
 """
@@ -626,7 +695,7 @@ end
 The kernel bound to the mechanism of `X` in the chosen template model (see
 [`kernel`](@ref)).
 """
-function kernel(dm::DynamicBayesModel, x::Symbol; slice::Symbol=:transition)
+function kernel(dm::DynamicBayesModel, x::Symbol; slice::Symbol = :transition)
     return kernel(_slice_model(dm, slice), x)
 end
 
@@ -636,8 +705,10 @@ end
 The `slice => variable` pairs whose mechanism has no kernel, initial slice first.
 """
 function missing_kernels(dm::DynamicBayesModel)
-    return vcat([:initial => x for x in missing_kernels(dm.initial)],
-                [:transition => x for x in missing_kernels(dm.transition)])
+    return vcat(
+        [:initial => x for x in missing_kernels(dm.initial)],
+        [:transition => x for x in missing_kernels(dm.transition)]
+    )
 end
 
 """
@@ -654,26 +725,32 @@ has_semantics(dm::DynamicBayesModel) = isempty(missing_kernels(dm))
 (the initial one closed, the transition one open; with `semantics = true` every
 mechanism must resolve).
 """
-function validate(dm::DynamicBayesModel; semantics::Bool=false)
+function validate(dm::DynamicBayesModel; semantics::Bool = false)
     validate(template(dm))
-    validate(dm.initial; closed=true, unique_names=true, semantics=semantics)
-    validate(dm.transition; unique_names=true, semantics=semantics)
+    validate(dm.initial; closed = true, unique_names = true, semantics = semantics)
+    validate(dm.transition; unique_names = true, semantics = semantics)
     return nothing
 end
 
 # Rename every axis of a kernel through `f`.
 function _map_axes(k::FiniteKernel, f)
     function rename(X::FiniteSpace)
-        return FiniteSpace(FiniteAxis[FiniteAxis(f(a.name), a.labels)
-                                      for a in factors(X)])
+        return FiniteSpace(
+            FiniteAxis[
+                FiniteAxis(f(a.name), a.labels)
+                    for a in factors(X)
+            ]
+        )
     end
-    return FiniteKernel(rename(k.dom), rename(k.codom), k.table; check=false)
+    return FiniteKernel(rename(k.dom), rename(k.codom), k.table; check = false)
 end
 
 # Copy the kernels of the template model `tm` for slice `t` into `ks`, keyed by the
 # unrolled references (`mmap` maps template mechanism ids to unrolled ones in `out`).
-function _copy_kernels!(ks::AbstractDict{KernelRef}, out::BayesNet, tm::BayesModel,
-                        t::Integer, mmap::AbstractDict{Int,Int})
+function _copy_kernels!(
+        ks::AbstractDict{KernelRef}, out::BayesNet, tm::BayesModel,
+        t::Integer, mmap::AbstractDict{Int, Int}
+    )
     bn = syntax(tm)
     for mech in mechanisms(bn)
         ref = kernel_ref(out, mmap[mech])
@@ -689,22 +766,26 @@ function unroll(dm::DynamicBayesModel, horizon::Integer)
     dbn = template(dm)
     _check_horizon(dbn, horizon)
     out = BayesNet()
-    ks = Dict{KernelRef,valtype(kernels(dm.transition))}()
+    ks = Dict{KernelRef, valtype(kernels(dm.transition))}()
     mmap = _add_slice!(out, dbn.initial, dbn.lags - 1)
     _copy_kernels!(ks, out, dm.initial, dbn.lags - 1, mmap)
     for t in (dbn.lags):horizon
         mmap = _add_slice!(out, dbn.transition, t)
         _copy_kernels!(ks, out, dm.transition, t, mmap)
     end
-    return BayesModel(out; kernels=ks, extras=_unrolled_extras(dbn, horizon))
+    return BayesModel(out; kernels = ks, extras = _unrolled_extras(dbn, horizon))
 end
 
 # What `unroll` records about itself, so that `rollout` and `horizon(::BayesModel)` read
 # the horizon instead of guessing it from the `X_t` names.
 function _unrolled_extras(dbn::DynamicBayesNet, horizon::Integer)
-    return Dict{Symbol,Any}(UNROLLED_EXTRA => Dict{Symbol,Any}(:horizon => Int(horizon),
-                                                               :lags => dbn.lags,
-                                                               :variables => current_variables(dbn)))
+    return Dict{Symbol, Any}(
+        UNROLLED_EXTRA => Dict{Symbol, Any}(
+            :horizon => Int(horizon),
+            :lags => dbn.lags,
+            :variables => current_variables(dbn)
+        )
+    )
 end
 
 # Convenience queries on unrolled models

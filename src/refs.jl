@@ -54,8 +54,10 @@ every `space_ref` and `kernel_ref`.
 """
 struct NoRef <: KernelRef end
 
-const _KERNEL_REF_TYPES = (NamedRef=NamedRef, PointMassRef=PointMassRef,
-                           PolicyRef=PolicyRef, NoRef=NoRef)
+const _KERNEL_REF_TYPES = (
+    NamedRef = NamedRef, PointMassRef = PointMassRef,
+    PolicyRef = PolicyRef, NoRef = NoRef,
+)
 
 # StructTypes integration
 #########################
@@ -67,15 +69,15 @@ StructTypes.subtypekey(::Type{KernelRef}) = :type
 StructTypes.subtypes(::Type{KernelRef}) = _KERNEL_REF_TYPES
 
 StructTypes.StructType(::Type{<:KernelRef}) = StructTypes.CustomStruct()
-StructTypes.lower(r::NamedRef) = (type="NamedRef", id=r.id)
-StructTypes.lower(r::PointMassRef) = (type="PointMassRef", state=String(r.state))
-StructTypes.lower(r::PolicyRef) = (type="PolicyRef", decision=String(r.decision))
-StructTypes.lower(::NoRef) = (type="NoRef",)
+StructTypes.lower(r::NamedRef) = (type = "NamedRef", id = r.id)
+StructTypes.lower(r::PointMassRef) = (type = "PointMassRef", state = String(r.state))
+StructTypes.lower(r::PolicyRef) = (type = "PolicyRef", decision = String(r.decision))
+StructTypes.lower(::NoRef) = (type = "NoRef",)
 
 # A field of a decoded record, by Symbol or String key. A record that is not an object is
 # a `_JSONShapeError` (serialization.jl), which the decoders report as a `FormatError`.
 function _ref_field(x, key::Symbol)
-    x isa Union{AbstractDict,NamedTuple} ||
+    x isa Union{AbstractDict, NamedTuple} ||
         throw(_JSONShapeError(string(key, " (its record)"), "an object", x))
     return haskey(x, key) ? x[key] : x[String(key)]
 end
@@ -112,8 +114,10 @@ function _kernel_ref_from(x)
     end
 end
 
-function StructTypes.construct(::Type{T},
-                               x::Union{AbstractDict,NamedTuple}) where {T<:KernelRef}
+function StructTypes.construct(
+        ::Type{T},
+        x::Union{AbstractDict, NamedTuple}
+    ) where {T <: KernelRef}
     r = _kernel_ref_from(x)
     r isa T || throw(ArgumentError("expected a $(T), got $(typeof(r))"))
     return r

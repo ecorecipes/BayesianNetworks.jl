@@ -18,8 +18,10 @@ function _delete_outgoing(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}}, xs::
 end
 
 # Check whether any directed path exists from `xs` to `ys` avoiding all nodes in `blocked`.
-function _has_directed_path_avoiding(ch::Vector{Vector{Int}}, xs::Vector{Int},
-                                     ys::Vector{Int}, blocked::Vector{Int})
+function _has_directed_path_avoiding(
+        ch::Vector{Vector{Int}}, xs::Vector{Int},
+        ys::Vector{Int}, blocked::Vector{Int}
+    )
     n = length(ch)
     is_blocked = falses(n)
     for b in blocked
@@ -52,8 +54,10 @@ function _has_directed_path_avoiding(ch::Vector{Vector{Int}}, xs::Vector{Int},
     return false
 end
 
-function _satisfies_backdoor_adj(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
-                                 xs::Vector{Int}, ys::Vector{Int}, zs::Vector{Int})
+function _satisfies_backdoor_adj(
+        pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
+        xs::Vector{Int}, ys::Vector{Int}, zs::Vector{Int}
+    )
     (isempty(xs) || isempty(ys)) && return false
     xset = Set(xs)
     yset = Set(ys)
@@ -62,7 +66,7 @@ function _satisfies_backdoor_adj(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}
     isempty(intersect(xset, zset)) || return false
     isempty(intersect(yset, zset)) || return false
     # Condition 1: no node in Z is a descendant of any node in X.
-    desc_x = _traverse_ids(ch, xs; include_self=false)
+    desc_x = _traverse_ids(ch, xs; include_self = false)
     for d in desc_x
         d in zset && return false
     end
@@ -100,8 +104,10 @@ end
 
 satisfies_backdoor(m::BayesModel, X, Y, Z) = satisfies_backdoor(syntax(m), X, Y, Z)
 
-function _minimize_backdoor(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
-                            xs::Vector{Int}, ys::Vector{Int}, zs::Vector{Int})
+function _minimize_backdoor(
+        pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
+        xs::Vector{Int}, ys::Vector{Int}, zs::Vector{Int}
+    )
     cur = sort!(copy(zs))
     i = 1
     while i <= length(cur)
@@ -129,7 +135,7 @@ and falls back to the complete constructive adjustment set
 guaranteed to succeed whenever any back-door set exists). Pass `minimal = true` to prune
 redundant adjustment variables.
 """
-function find_backdoor_set(bn::AbstractBayesNet, X, Y; minimal::Bool=false)
+function find_backdoor_set(bn::AbstractBayesNet, X, Y; minimal::Bool = false)
     topological_order(bn)
     pa, ch = _dag_adjacency(bn)
     xs = _resolve_var_ids(bn, X)
@@ -139,7 +145,7 @@ function find_backdoor_set(bn::AbstractBayesNet, X, Y; minimal::Bool=false)
     # 1. Empty adjustment set (no confounding).
     _satisfies_backdoor_adj(pa, ch, xs, ys, Int[]) && return Symbol[]
 
-    desc_x = Set(_traverse_ids(ch, xs; include_self=false))
+    desc_x = Set(_traverse_ids(ch, xs; include_self = false))
     forbidden = union(Set(xs), Set(ys), desc_x)
 
     # 2. Parent adjustment set Pa(X) \ (X ∪ Y ∪ De(X)).
@@ -158,7 +164,7 @@ function find_backdoor_set(bn::AbstractBayesNet, X, Y; minimal::Bool=false)
     end
 
     # 3. Complete constructive set Anc(X ∪ Y) \ (X ∪ Y ∪ De(X)).
-    anc_xy = _traverse_ids(pa, vcat(xs, ys); include_self=true)
+    anc_xy = _traverse_ids(pa, vcat(xs, ys); include_self = true)
     cand = sort!(Int[v for v in anc_xy if !(v in forbidden)])
     _satisfies_backdoor_adj(pa, ch, xs, ys, cand) || return nothing
     chosen = minimal ? _minimize_backdoor(pa, ch, xs, ys, cand) : cand
@@ -167,8 +173,10 @@ end
 
 find_backdoor_set(m::BayesModel, X, Y; kw...) = find_backdoor_set(syntax(m), X, Y; kw...)
 
-function _satisfies_frontdoor_adj(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
-                                  xs::Vector{Int}, ys::Vector{Int}, ms::Vector{Int})
+function _satisfies_frontdoor_adj(
+        pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
+        xs::Vector{Int}, ys::Vector{Int}, ms::Vector{Int}
+    )
     (isempty(xs) || isempty(ys) || isempty(ms)) && return false
     xset = Set(xs)
     yset = Set(ys)
@@ -209,8 +217,10 @@ end
 
 satisfies_frontdoor(m::BayesModel, X, Y, M) = satisfies_frontdoor(syntax(m), X, Y, M)
 
-function _minimize_frontdoor(pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
-                             xs::Vector{Int}, ys::Vector{Int}, ms::Vector{Int})
+function _minimize_frontdoor(
+        pa::Vector{Vector{Int}}, ch::Vector{Vector{Int}},
+        xs::Vector{Int}, ys::Vector{Int}, ms::Vector{Int}
+    )
     cur = sort!(copy(ms))
     i = 1
     while i <= length(cur)
@@ -243,8 +253,8 @@ function find_frontdoor_set(bn::AbstractBayesNet, X, Y)
     for x in xs, c in ch[x]
         c in yset && return nothing
     end
-    desc_x = _traverse_ids(ch, xs; include_self=false)
-    anc_y = _traverse_ids(pa, ys; include_self=false)
+    desc_x = _traverse_ids(ch, xs; include_self = false)
+    anc_y = _traverse_ids(pa, ys; include_self = false)
     forbidden = union(Set(xs), yset)
     on_directed = sort!(Int[v for v in intersect(desc_x, anc_y) if !(v in forbidden)])
     isempty(on_directed) && return nothing
@@ -282,7 +292,7 @@ find_frontdoor_set(m::BayesModel, X, Y) = find_frontdoor_set(syntax(m), X, Y)
 function _parse_treatment(m::BayesModel, X::Symbol)
     return [X], nothing
 end
-function _parse_treatment(m::BayesModel, X::Pair{Symbol,Symbol})
+function _parse_treatment(m::BayesModel, X::Pair{Symbol, Symbol})
     bn = syntax(m)
     _check_state(bn, X.first, X.second)
     return [X.first], [X]
@@ -290,9 +300,9 @@ end
 function _parse_treatment(m::BayesModel, X::AbstractVector{Symbol})
     return collect(Symbol, X), nothing
 end
-function _parse_treatment(m::BayesModel, X::AbstractVector{<:Pair{Symbol,Symbol}})
+function _parse_treatment(m::BayesModel, X::AbstractVector{<:Pair{Symbol, Symbol}})
     bn = syntax(m)
-    ps = Pair{Symbol,Symbol}[]
+    ps = Pair{Symbol, Symbol}[]
     vars = Symbol[]
     for (k, s) in X
         _check_state(bn, k, s)
@@ -301,13 +311,13 @@ function _parse_treatment(m::BayesModel, X::AbstractVector{<:Pair{Symbol,Symbol}
     end
     return vars, ps
 end
-function _parse_treatment(m::BayesModel, X::Union{AbstractSet{Symbol},Tuple})
+function _parse_treatment(m::BayesModel, X::Union{AbstractSet{Symbol}, Tuple})
     return collect(Symbol, X), nothing
 end
 
 _as_symbol_vec(x::Symbol) = Symbol[x]
 _as_symbol_vec(x::AbstractVector{Symbol}) = collect(Symbol, x)
-_as_symbol_vec(x::Union{AbstractSet{Symbol},Tuple}) = collect(Symbol, x)
+_as_symbol_vec(x::Union{AbstractSet{Symbol}, Tuple}) = collect(Symbol, x)
 
 """
     backdoor_adjustment(m::BayesModel, X, Y, Z = nothing; max_states = DEFAULT_MAX_STATES, atol = DEFAULT_ATOL) -> FiniteKernel
@@ -330,23 +340,33 @@ P(Y = y \\mid \\mathrm{do}(X = x)) = \\sum_z P(Y = y \\mid X = x, Z = z)\\, P(Z 
 Throws [`CausalIdentificationError`](@ref) if `Z` does not satisfy the back-door criterion
 (or none exists) or if positivity fails (``P(Z = z) > 0`` with ``P(X = x, Z = z) = 0``).
 """
-function backdoor_adjustment(m::BayesModel, X, Y, Z=nothing;
-                             max_states::Integer=DEFAULT_MAX_STATES,
-                             atol::Real=DEFAULT_ATOL)
+function backdoor_adjustment(
+        m::BayesModel, X, Y, Z = nothing;
+        max_states::Integer = DEFAULT_MAX_STATES,
+        atol::Real = DEFAULT_ATOL
+    )
     x_vars, fixed_x = _parse_treatment(m, X)
     y_vars = _as_symbol_vec(Y)
     z_vars = if Z === nothing
         found = find_backdoor_set(m, x_vars, y_vars)
         found === nothing &&
-            throw(CausalIdentificationError(:backdoor, x_vars, y_vars,
-                                            "no valid back-door adjustment set exists"))
+            throw(
+            CausalIdentificationError(
+                :backdoor, x_vars, y_vars,
+                "no valid back-door adjustment set exists"
+            )
+        )
         found
     else
         _as_symbol_vec(Z)
     end
     satisfies_backdoor(m, x_vars, y_vars, z_vars) ||
-        throw(CausalIdentificationError(:backdoor, x_vars, y_vars,
-                                        "set $(z_vars) does not satisfy the back-door criterion"))
+        throw(
+        CausalIdentificationError(
+            :backdoor, x_vars, y_vars,
+            "set $(z_vars) does not satisfy the back-door criterion"
+        )
+    )
 
     bn = syntax(m)
     nx = length(x_vars)
@@ -354,8 +374,10 @@ function backdoor_adjustment(m::BayesModel, X, Y, Z=nothing;
     nz = length(z_vars)
 
     obs_vars = vcat(y_vars, x_vars, z_vars)
-    joint = marginal(m, obs_vars; evidence=Dict{Symbol,Symbol}(), max_states=max_states,
-                     atol=atol)
+    joint = marginal(
+        m, obs_vars; evidence = Dict{Symbol, Symbol}(), max_states = max_states,
+        atol = atol
+    )
     J = joint.table
     y_dims = Tuple(nstates(bn, v) for v in y_vars)
     x_dims = Tuple(nstates(bn, v) for v in x_vars)
@@ -380,8 +402,12 @@ function backdoor_adjustment(m::BayesModel, X, Y, Z=nothing;
                 px += J[yci, xci]
             end
             px > 0.0 ||
-                throw(CausalIdentificationError(:positivity, x_vars, y_vars,
-                                                "positivity violated: P(X = x) = 0 for treatment index $(Tuple(xci))"))
+                throw(
+                CausalIdentificationError(
+                    :positivity, x_vars, y_vars,
+                    "positivity violated: P(X = x) = 0 for treatment index $(Tuple(xci))"
+                )
+            )
             for yci in CartesianIndices(y_dims)
                 val = J[yci, xci] / px
                 if fixed_x === nothing
@@ -404,8 +430,12 @@ function backdoor_adjustment(m::BayesModel, X, Y, Z=nothing;
                     pxz += J[yci, xci, zci]
                 end
                 pxz > 0.0 ||
-                    throw(CausalIdentificationError(:positivity, x_vars, y_vars,
-                                                    "positivity violated: P(Z = z) > 0 but P(X = x, Z = z) = 0 at X=$(Tuple(xci)), Z=$(Tuple(zci))"))
+                    throw(
+                    CausalIdentificationError(
+                        :positivity, x_vars, y_vars,
+                        "positivity violated: P(Z = z) > 0 but P(X = x, Z = z) = 0 at X=$(Tuple(xci)), Z=$(Tuple(zci))"
+                    )
+                )
                 weight = pz / pxz
                 for yci in CartesianIndices(y_dims)
                     contrib = J[yci, xci, zci] * weight
@@ -421,9 +451,9 @@ function backdoor_adjustment(m::BayesModel, X, Y, Z=nothing;
 
     ker_atol = _joint_atol(atol, nparts(bn, :Mechanism))
     if fixed_x === nothing
-        return FiniteKernel(X_space, Y_space, out; atol=ker_atol)
+        return FiniteKernel(X_space, Y_space, out; atol = ker_atol)
     end
-    return FiniteKernel(FiniteSpace(), Y_space, out; atol=ker_atol)
+    return FiniteKernel(FiniteSpace(), Y_space, out; atol = ker_atol)
 end
 
 """
@@ -447,28 +477,40 @@ P(Y = y \\mid \\mathrm{do}(X = x)) = \\sum_m P(M = m \\mid X = x)
 Throws [`CausalIdentificationError`](@ref) if `M` does not satisfy the front-door criterion
 (or none exists) or if positivity fails.
 """
-function frontdoor_adjustment(m::BayesModel, X, Y, M=nothing;
-                              max_states::Integer=DEFAULT_MAX_STATES,
-                              atol::Real=DEFAULT_ATOL)
+function frontdoor_adjustment(
+        m::BayesModel, X, Y, M = nothing;
+        max_states::Integer = DEFAULT_MAX_STATES,
+        atol::Real = DEFAULT_ATOL
+    )
     x_vars, fixed_x = _parse_treatment(m, X)
     y_vars = _as_symbol_vec(Y)
     m_vars = if M === nothing
         found = find_frontdoor_set(m, x_vars, y_vars)
         found === nothing &&
-            throw(CausalIdentificationError(:frontdoor, x_vars, y_vars,
-                                            "no valid front-door mediator set exists"))
+            throw(
+            CausalIdentificationError(
+                :frontdoor, x_vars, y_vars,
+                "no valid front-door mediator set exists"
+            )
+        )
         found
     else
         _as_symbol_vec(M)
     end
     satisfies_frontdoor(m, x_vars, y_vars, m_vars) ||
-        throw(CausalIdentificationError(:frontdoor, x_vars, y_vars,
-                                        "set $(m_vars) does not satisfy the front-door criterion"))
+        throw(
+        CausalIdentificationError(
+            :frontdoor, x_vars, y_vars,
+            "set $(m_vars) does not satisfy the front-door criterion"
+        )
+    )
 
     bn = syntax(m)
     obs_vars = vcat(y_vars, x_vars, m_vars)
-    joint = marginal(m, obs_vars; evidence=Dict{Symbol,Symbol}(), max_states=max_states,
-                     atol=atol)
+    joint = marginal(
+        m, obs_vars; evidence = Dict{Symbol, Symbol}(), max_states = max_states,
+        atol = atol
+    )
     J = joint.table
     y_dims = Tuple(nstates(bn, v) for v in y_vars)
     x_dims = Tuple(nstates(bn, v) for v in x_vars)
@@ -500,16 +542,24 @@ function frontdoor_adjustment(m::BayesModel, X, Y, M=nothing;
 
     for xci in target_x_indices
         px[xci] > 0.0 ||
-            throw(CausalIdentificationError(:positivity, x_vars, y_vars,
-                                            "positivity violated: P(X = x) = 0 for treatment index $(Tuple(xci))"))
+            throw(
+            CausalIdentificationError(
+                :positivity, x_vars, y_vars,
+                "positivity violated: P(X = x) = 0 for treatment index $(Tuple(xci))"
+            )
+        )
         for mci in CartesianIndices(m_dims)
             pm_given_x = pxm[xci, mci] / px[xci]
             pm_given_x == 0.0 && continue
             for xp_ci in CartesianIndices(x_dims)
                 px[xp_ci] == 0.0 && continue
                 pxm[xp_ci, mci] > 0.0 ||
-                    throw(CausalIdentificationError(:positivity, x_vars, y_vars,
-                                                    "positivity violated: P(X = x') > 0 and P(M = m | X = x) > 0, but P(X = x', M = m) = 0"))
+                    throw(
+                    CausalIdentificationError(
+                        :positivity, x_vars, y_vars,
+                        "positivity violated: P(X = x') > 0 and P(M = m | X = x) > 0, but P(X = x', M = m) = 0"
+                    )
+                )
                 weight = pm_given_x * (px[xp_ci] / pxm[xp_ci, mci])
                 for yci in CartesianIndices(y_dims)
                     contrib = J[yci, xp_ci, mci] * weight
@@ -525,7 +575,7 @@ function frontdoor_adjustment(m::BayesModel, X, Y, M=nothing;
 
     ker_atol = _joint_atol(atol, nparts(bn, :Mechanism))
     if fixed_x === nothing
-        return FiniteKernel(X_space, Y_space, out; atol=ker_atol)
+        return FiniteKernel(X_space, Y_space, out; atol = ker_atol)
     end
-    return FiniteKernel(FiniteSpace(), Y_space, out; atol=ker_atol)
+    return FiniteKernel(FiniteSpace(), Y_space, out; atol = ker_atol)
 end

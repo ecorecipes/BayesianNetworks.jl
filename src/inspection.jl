@@ -21,14 +21,20 @@ variables(bn::AbstractVariableSpace) = collect(parts(bn, :Variable))
 
 Names of all variables, in part-id order.
 """
-variable_names(bn::AbstractVariableSpace) = collect(subpart(bn, :variable_name))
+variable_names(bn::AbstractVariableSpace) = [variable_name(bn, v) for v in parts(bn, :Variable)]
 
 """
     variable_name(bn, v) -> Symbol
 
 Name of variable `v` (a part id).
 """
-variable_name(bn::AbstractVariableSpace, v::Integer) = subpart(bn, Int(v), :variable_name)
+function variable_name(bn::AbstractVariableSpace, v::Integer)
+    id = Int(v)
+    name = subpart(bn, id, :variable_name)
+    (name === nothing || name isa ACSets.AttrVar) &&
+        throw(MissingAttributeError(:Variable, id, :variable_name))
+    return name
+end
 
 """
     has_variable(bn, name::Symbol) -> Bool
@@ -36,8 +42,12 @@ variable_name(bn::AbstractVariableSpace, v::Integer) = subpart(bn, Int(v), :vari
 Whether some variable is called `name`.
 """
 function has_variable(bn::AbstractVariableSpace, name::Symbol)
-    return !isempty(incident(bn, name,
-                             :variable_name))
+    return !isempty(
+        incident(
+            bn, name,
+            :variable_name
+        )
+    )
 end
 
 """
@@ -47,7 +57,15 @@ Part ids of the states of variable `v` (id or name), sorted by `state_position`.
 """
 function state_ids(bn::AbstractVariableSpace, v)
     ids = collect(incident(bn, _variable_id(bn, v), :state_variable))
-    return sort!(ids; by=s -> (subpart(bn, s, :state_position), s))
+    return sort!(ids; by = s -> (subpart(bn, s, :state_position), s))
+end
+
+function _state_name(bn::AbstractVariableSpace, s::Integer)
+    id = Int(s)
+    name = subpart(bn, id, :state_name)
+    (name === nothing || name isa ACSets.AttrVar) &&
+        throw(MissingAttributeError(:State, id, :state_name))
+    return name
 end
 
 """
@@ -56,8 +74,7 @@ end
 State names of variable `v` (id or name), sorted by `state_position`.
 """
 function states(bn::AbstractVariableSpace, v)
-    return [subpart(bn, s, :state_name)
-            for s in state_ids(bn, v)]
+    return [_state_name(bn, s) for s in state_ids(bn, v)]
 end
 
 """
@@ -66,8 +83,12 @@ end
 Number of states of variable `v` (id or name).
 """
 function nstates(bn::AbstractVariableSpace, v)
-    return length(incident(bn, _variable_id(bn, v),
-                           :state_variable))
+    return length(
+        incident(
+            bn, _variable_id(bn, v),
+            :state_variable
+        )
+    )
 end
 
 """
@@ -92,14 +113,20 @@ mechanisms(bn::AbstractBayesNet) = collect(parts(bn, :Mechanism))
 
 Names of all mechanisms, in part-id order.
 """
-mechanism_names(bn::AbstractBayesNet) = collect(subpart(bn, :mechanism_name))
+mechanism_names(bn::AbstractBayesNet) = [mechanism_name(bn, m) for m in parts(bn, :Mechanism)]
 
 """
     mechanism_name(bn, m) -> Symbol
 
 Name of mechanism `m` (a part id).
 """
-mechanism_name(bn::AbstractBayesNet, m::Integer) = subpart(bn, Int(m), :mechanism_name)
+function mechanism_name(bn::AbstractBayesNet, m::Integer)
+    id = Int(m)
+    name = subpart(bn, id, :mechanism_name)
+    (name === nothing || name isa ACSets.AttrVar) &&
+        throw(MissingAttributeError(:Mechanism, id, :mechanism_name))
+    return name
+end
 
 """
     kernel_ref(bn, m) -> KernelRef
@@ -122,7 +149,7 @@ target(bn::AbstractBayesNet, m) = subpart(bn, _mechanism_id(bn, m), :target)
 """
 function input_ids(bn::AbstractBayesNet, m)
     ids = collect(incident(bn, _mechanism_id(bn, m), :input_mechanism))
-    return sort!(ids; by=i -> (subpart(bn, i, :input_position), i))
+    return sort!(ids; by = i -> (subpart(bn, i, :input_position), i))
 end
 
 """
@@ -132,8 +159,10 @@ Part ids of the input (parent) variables of mechanism `m` (id or name), sorted b
 `input_position`.
 """
 function inputs(bn::AbstractBayesNet, m)
-    return [subpart(bn, i, :input_variable)
-            for i in input_ids(bn, m)]
+    return [
+        subpart(bn, i, :input_variable)
+            for i in input_ids(bn, m)
+    ]
 end
 
 """
@@ -157,8 +186,12 @@ end
 Whether variable `v` (id or name) has at least one generating mechanism.
 """
 function has_mechanism(bn::AbstractBayesNet, v)
-    return !isempty(incident(bn, _variable_id(bn, v),
-                             :target))
+    return !isempty(
+        incident(
+            bn, _variable_id(bn, v),
+            :target
+        )
+    )
 end
 
 """
@@ -205,6 +238,8 @@ roots(bn::AbstractBayesNet) = filter(v -> isempty(parents(bn, v)), variables(bn)
 # lagged variable carries the same states as its base and by
 # `CategoricalBayesianNetworks.jl` to compare open-network interfaces.
 function _state_table(vs::AbstractVariableSpace, v)
-    return [(subpart(vs, s, :state_name), subpart(vs, s, :state_position))
-            for s in state_ids(vs, v)]
+    return [
+        (subpart(vs, s, :state_name), subpart(vs, s, :state_position))
+            for s in state_ids(vs, v)
+    ]
 end

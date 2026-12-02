@@ -32,7 +32,7 @@ function _graphviz_environment!()
     cmd = Graphviz_jll.dot()
     cmd.env === nothing && return nothing
     for kv in cmd.env
-        k, v = split(kv, "="; limit=2)
+        k, v = split(kv, "="; limit = 2)
         k in ("DYLD_FALLBACK_LIBRARY_PATH", "LD_LIBRARY_PATH", "PATH") || continue
         ENV[k] = v
     end
@@ -40,7 +40,7 @@ function _graphviz_environment!()
 end
 
 _gv_string(x) = x isa AbstractString ? String(x) : string(x)
-_gv_attrs(d::AbstractDict) = Dict{Symbol,String}(Symbol(k) => _gv_string(v) for (k, v) in d)
+_gv_attrs(d::AbstractDict) = Dict{Symbol, String}(Symbol(k) => _gv_string(v) for (k, v) in d)
 
 """
     to_graphviz(bn::AbstractBayesNet; kwargs...) -> Graphviz.Graph
@@ -64,22 +64,24 @@ and `graph_attrs`, `node_attrs`, `edge_attrs` (dictionaries merged over the defa
 Render with `show(io, MIME"image/svg+xml"(), g)` or
 [`Graphviz.run_graphviz`](@ref BayesianNetworks.Graphviz.run_graphviz).
 """
-function to_graphviz(bn::AbstractBayesNet; states::Bool=true,
-                     intervened::AbstractVector{Symbol}=Symbol[],
-                     evidence::AbstractDict{Symbol,Symbol}=Dict{Symbol,Symbol}(),
-                     inputs::AbstractVector{Symbol}=Symbol[],
-                     outputs::AbstractVector{Symbol}=Symbol[], edge_labels::Bool=false,
-                     rankdir::AbstractString="TB", name::AbstractString="G",
-                     graph_attrs::AbstractDict=Dict{Symbol,String}(),
-                     node_attrs::AbstractDict=Dict{Symbol,String}(),
-                     edge_attrs::AbstractDict=Dict{Symbol,String}())
+function to_graphviz(
+        bn::AbstractBayesNet; states::Bool = true,
+        intervened::AbstractVector{Symbol} = Symbol[],
+        evidence::AbstractDict{Symbol, Symbol} = Dict{Symbol, Symbol}(),
+        inputs::AbstractVector{Symbol} = Symbol[],
+        outputs::AbstractVector{Symbol} = Symbol[], edge_labels::Bool = false,
+        rankdir::AbstractString = "TB", name::AbstractString = "G",
+        graph_attrs::AbstractDict = Dict{Symbol, String}(),
+        node_attrs::AbstractDict = Dict{Symbol, String}(),
+        edge_attrs::AbstractDict = Dict{Symbol, String}()
+    )
     stmts = Graphviz.Statement[]
     for v in variables(bn)
         x = variable_name(bn, v)
         mech = mechanism_of(bn, v)
         ref = mech === nothing ? NoRef() : kernel_ref(bn, mech)
         hard = ref isa PointMassRef
-        attrs = Dict{Symbol,String}()
+        attrs = Dict{Symbol, String}()
         label = if hard
             "do($x = $(ref.state))"
         elseif haskey(evidence, x)
@@ -105,26 +107,42 @@ function to_graphviz(bn::AbstractBayesNet; states::Bool=true,
     for mech in mechanisms(bn)
         t = target(bn, mech)
         for (i, p) in enumerate(BayesianNetworks.inputs(bn, mech))
-            attrs = edge_labels ? Dict{Symbol,String}(:label => string(i)) :
-                    Dict{Symbol,String}()
+            attrs = edge_labels ? Dict{Symbol, String}(:label => string(i)) :
+                Dict{Symbol, String}()
             push!(stmts, Graphviz.Edge(["v$p", "v$t"], attrs))
         end
     end
-    return Graphviz.Digraph(String(name), stmts; prog="dot",
-                            graph_attrs=merge(Dict{Symbol,String}(:rankdir => String(rankdir),
-                                                                  :fontname => _GV_FONT),
-                                              _gv_attrs(graph_attrs)),
-                            node_attrs=merge(Dict{Symbol,String}(:shape => "ellipse",
-                                                                 :fontname => _GV_FONT,
-                                                                 :fillcolor => "white",
-                                                                 :margin => "0.1,0.05"),
-                                             _gv_attrs(node_attrs)),
-                            edge_attrs=merge(Dict{Symbol,String}(:arrowsize => "0.7",
-                                                                 :fontname => _GV_FONT),
-                                             _gv_attrs(edge_attrs)))
+    return Graphviz.Digraph(
+        String(name), stmts; prog = "dot",
+        graph_attrs = merge(
+            Dict{Symbol, String}(
+                :rankdir => String(rankdir),
+                :fontname => _GV_FONT
+            ),
+            _gv_attrs(graph_attrs)
+        ),
+        node_attrs = merge(
+            Dict{Symbol, String}(
+                :shape => "ellipse",
+                :fontname => _GV_FONT,
+                :fillcolor => "white",
+                :margin => "0.1,0.05"
+            ),
+            _gv_attrs(node_attrs)
+        ),
+        edge_attrs = merge(
+            Dict{Symbol, String}(
+                :arrowsize => "0.7",
+                :fontname => _GV_FONT
+            ),
+            _gv_attrs(edge_attrs)
+        )
+    )
 end
 
-function to_graphviz(m::BayesModel; intervened=intervened_variables(m),
-                     evidence=BayesianNetworks.evidence(m), kw...)
-    return to_graphviz(syntax(m); intervened=intervened, evidence=evidence, kw...)
+function to_graphviz(
+        m::BayesModel; intervened = intervened_variables(m),
+        evidence = BayesianNetworks.evidence(m), kw...
+    )
+    return to_graphviz(syntax(m); intervened = intervened, evidence = evidence, kw...)
 end

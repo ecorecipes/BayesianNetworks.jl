@@ -47,16 +47,16 @@ rewrite the syntax only; an observation of the variable that is then intervened 
 contradicts the intervention and makes the next query throw an
 [`ImpossibleEvidenceError`](@ref), so remove it with [`unobserve`](@ref) first.
 """
-function observe(m::BayesModel, ev::Pair{Symbol,Symbol})
+function observe(m::BayesModel, ev::Pair{Symbol, Symbol})
     x, s = ev
     _check_state(syntax(m), x, s)
     e = copy(evidence(m))
     e[x] = s
-    return _with(m; evidence=e)
+    return _with(m; evidence = e)
 end
 
-function observe(m::BayesModel, evs::AbstractVector{<:Pair{Symbol,Symbol}})
-    return foldl(observe, evs; init=m)
+function observe(m::BayesModel, evs::AbstractVector{<:Pair{Symbol, Symbol}})
+    return foldl(observe, evs; init = m)
 end
 
 """
@@ -70,10 +70,10 @@ function unobserve(m::BayesModel, x::Symbol)
     haskey(evidence(m), x) || throw(NoEvidenceError(x))
     e = copy(evidence(m))
     delete!(e, x)
-    return _with(m; evidence=e)
+    return _with(m; evidence = e)
 end
 
-unobserve(m::BayesModel) = _with(m; evidence=Dict{Symbol,Symbol}())
+unobserve(m::BayesModel) = _with(m; evidence = Dict{Symbol, Symbol}())
 
 # Hard interventions
 ####################
@@ -116,34 +116,36 @@ the constant mechanism.
     it; keeping it is only meaningful when the observed state is the state intervened
     on.
 """
-function do_intervention(bn::AbstractBayesNet, iv::Pair{Symbol,Symbol})
+function do_intervention(bn::AbstractBayesNet, iv::Pair{Symbol, Symbol})
     x, s = iv
     v = _check_state(bn, x, s)
     out = deepcopy(bn)
     m = mechanism_of(out, v)
     m === nothing || cascading_rem_part!(out, :Mechanism, m)
-    add_part!(out, :Mechanism; target=v, mechanism_name=hard_intervention_name(x, s),
-              kernel_ref=PointMassRef(s))
+    add_part!(
+        out, :Mechanism; target = v, mechanism_name = hard_intervention_name(x, s),
+        kernel_ref = PointMassRef(s)
+    )
     return out
 end
 
-function do_intervention(bn::AbstractBayesNet, ivs::AbstractVector{<:Pair{Symbol,Symbol}})
-    return foldl(do_intervention, ivs; init=bn)
+function do_intervention(bn::AbstractBayesNet, ivs::AbstractVector{<:Pair{Symbol, Symbol}})
+    return foldl(do_intervention, ivs; init = bn)
 end
 
-function do_intervention(m::BayesModel, iv::Pair{Symbol,Symbol}; note::AbstractString="")
+function do_intervention(m::BayesModel, iv::Pair{Symbol, Symbol}; note::AbstractString = "")
     x, s = iv
     bn = syntax(m)
     v = _check_state(bn, x, s)
     old = mechanism_of(bn, v)
     removed = old === nothing ? nothing : mechanism_record(bn, old)
     added = MechanismRecord(hard_intervention_name(x, s), PointMassRef(s), Symbol[])
-    ev = ModelEvent(:hard, x, removed, added; note=note)
-    return _with(m; syntax=do_intervention(bn, iv), history=vcat(history(m), [ev]))
+    ev = ModelEvent(:hard, x, removed, added; note = note)
+    return _with(m; syntax = do_intervention(bn, iv), history = vcat(history(m), [ev]))
 end
 
-function do_intervention(m::BayesModel, ivs::AbstractVector{<:Pair{Symbol,Symbol}}; kw...)
-    return foldl((acc, iv) -> do_intervention(acc, iv; kw...), ivs; init=m)
+function do_intervention(m::BayesModel, ivs::AbstractVector{<:Pair{Symbol, Symbol}}; kw...)
+    return foldl((acc, iv) -> do_intervention(acc, iv; kw...), ivs; init = m)
 end
 
 # Soft interventions
@@ -168,24 +170,28 @@ checked against the new mechanism first, with normalisation within `atol`). See 
 the method taking a kernel directly, `soft_intervention(m, :X => k::FiniteKernel)`,
 which assigns a fresh reference.
 """
-function soft_intervention(bn::AbstractBayesNet, iv::Pair{Symbol,<:KernelRef};
-                           parents::Union{Nothing,AbstractVector{Symbol}}=nothing,
-                           name::Symbol=Symbol("soft[", first(iv), "]"))
+function soft_intervention(
+        bn::AbstractBayesNet, iv::Pair{Symbol, <:KernelRef};
+        parents::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        name::Symbol = Symbol("soft[", first(iv), "]")
+    )
     x, ref = iv
     v = variable_id(bn, x)
     ps = parents === nothing ? _parent_names(bn, v) : collect(Symbol, parents)
     out = deepcopy(bn)
     m = mechanism_of(out, v)
     m === nothing || cascading_rem_part!(out, :Mechanism, m)
-    add_mechanism!(out, v; inputs=ps, name=name, kernel_ref=ref)
+    add_mechanism!(out, v; inputs = ps, name = name, kernel_ref = ref)
     validate(out)
     return out
 end
 
-function soft_intervention(m::BayesModel, iv::Pair{Symbol,<:KernelRef};
-                           parents::Union{Nothing,AbstractVector{Symbol}}=nothing,
-                           name::Symbol=Symbol("soft[", first(iv), "]"), kernel=nothing,
-                           note::AbstractString="", atol::Real=DEFAULT_ATOL)
+function soft_intervention(
+        m::BayesModel, iv::Pair{Symbol, <:KernelRef};
+        parents::Union{Nothing, AbstractVector{Symbol}} = nothing,
+        name::Symbol = Symbol("soft[", first(iv), "]"), kernel = nothing,
+        note::AbstractString = "", atol::Real = DEFAULT_ATOL
+    )
     x, ref = iv
     bn = syntax(m)
     v = variable_id(bn, x)
@@ -193,20 +199,22 @@ function soft_intervention(m::BayesModel, iv::Pair{Symbol,<:KernelRef};
     old = mechanism_of(bn, v)
     removed = old === nothing ? nothing : mechanism_record(bn, old)
     added = MechanismRecord(name, ref, ps)
-    ev = ModelEvent(:soft, x, removed, added; note=note)
-    syn = soft_intervention(bn, iv; parents=ps, name=name)
+    ev = ModelEvent(:soft, x, removed, added; note = note)
+    syn = soft_intervention(bn, iv; parents = ps, name = name)
     ks = copy(kernels(m))
     if kernel !== nothing
         kernel isa FiniteKernel &&
-            _check_kernel(syn, mechanism_of(syn, v), kernel; atol=atol)
+            _check_kernel(syn, mechanism_of(syn, v), kernel; atol = atol)
         ks[ref] = kernel
     end
-    return _with(m; syntax=syn, kernels=ks, history=vcat(history(m), [ev]))
+    return _with(m; syntax = syn, kernels = ks, history = vcat(history(m), [ev]))
 end
 
-function soft_intervention(m::BayesModel, ivs::AbstractVector{<:Pair{Symbol,<:KernelRef}};
-                           kw...)
-    return foldl((acc, iv) -> soft_intervention(acc, iv; kw...), ivs; init=m)
+function soft_intervention(
+        m::BayesModel, ivs::AbstractVector{<:Pair{Symbol, <:KernelRef}};
+        kw...
+    )
+    return foldl((acc, iv) -> soft_intervention(acc, iv; kw...), ivs; init = m)
 end
 
 # Provenance

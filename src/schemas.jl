@@ -27,13 +27,17 @@ hom `state_variable`, attribute types `Label`, `Position`, `Ref`, and attributes
 `variable_name`, `space_ref`, `state_name`, `state_position`. It has no outgoing homs
 from `Variable`, which is what lets it serve as the foot of an open network.
 """
-const SchVariableSpace = BasicSchema([:Variable, :State],
-                                     [(:state_variable, :State, :Variable)],
-                                     [:Label, :Position, :Ref],
-                                     [(:variable_name, :Variable, :Label),
-                                      (:space_ref, :Variable, :Ref),
-                                      (:state_name, :State, :Label),
-                                      (:state_position, :State, :Position)])
+const SchVariableSpace = BasicSchema(
+    [:Variable, :State],
+    [(:state_variable, :State, :Variable)],
+    [:Label, :Position, :Ref],
+    [
+        (:variable_name, :Variable, :Label),
+        (:space_ref, :Variable, :Ref),
+        (:state_name, :State, :Label),
+        (:state_position, :State, :Position),
+    ]
+)
 
 """
     SchBayesNet
@@ -44,19 +48,25 @@ Schema of a structural Bayesian network, extending
 `input_variable: Input -> Variable`, and attributes `mechanism_name`, `kernel_ref`
 (both on `Mechanism`) and `input_position` (on `Input`). There are no path equations.
 """
-const SchBayesNet = BasicSchema([:Variable, :State, :Mechanism, :Input],
-                                [(:state_variable, :State, :Variable),
-                                 (:target, :Mechanism, :Variable),
-                                 (:input_mechanism, :Input, :Mechanism),
-                                 (:input_variable, :Input, :Variable)],
-                                [:Label, :Position, :Ref],
-                                [(:variable_name, :Variable, :Label),
-                                 (:space_ref, :Variable, :Ref),
-                                 (:state_name, :State, :Label),
-                                 (:state_position, :State, :Position),
-                                 (:mechanism_name, :Mechanism, :Label),
-                                 (:kernel_ref, :Mechanism, :Ref),
-                                 (:input_position, :Input, :Position)])
+const SchBayesNet = BasicSchema(
+    [:Variable, :State, :Mechanism, :Input],
+    [
+        (:state_variable, :State, :Variable),
+        (:target, :Mechanism, :Variable),
+        (:input_mechanism, :Input, :Mechanism),
+        (:input_variable, :Input, :Variable),
+    ],
+    [:Label, :Position, :Ref],
+    [
+        (:variable_name, :Variable, :Label),
+        (:space_ref, :Variable, :Ref),
+        (:state_name, :State, :Label),
+        (:state_position, :State, :Position),
+        (:mechanism_name, :Mechanism, :Label),
+        (:kernel_ref, :Mechanism, :Ref),
+        (:input_position, :Input, :Position),
+    ]
+)
 
 # ACSet types
 #############
@@ -85,9 +95,11 @@ validation and graph functions accept any `AbstractBayesNet`.
 ACSet type for `SchVariableSpace` with attribute types left open. Use
 [`VariableSpace`](@ref) for the standard instantiation.
 """
-@acset_type VariableSpaceUntyped(SchVariableSpace;
-                                 index=[:state_variable, :variable_name]) <:
-            AbstractVariableSpace
+@acset_type VariableSpaceUntyped(
+    SchVariableSpace;
+    index = [:state_variable, :variable_name]
+) <:
+AbstractVariableSpace
 
 """
     BayesNetUntyped{Label, Position, Ref}
@@ -95,10 +107,14 @@ ACSet type for `SchVariableSpace` with attribute types left open. Use
 ACSet type for `SchBayesNet` with attribute types left open. Use [`BayesNet`](@ref)
 for the standard instantiation.
 """
-@acset_type BayesNetUntyped(SchBayesNet;
-                            index=[:state_variable, :variable_name, :target,
-                                   :input_mechanism, :input_variable]) <:
-            AbstractBayesNet
+@acset_type BayesNetUntyped(
+    SchBayesNet;
+    index = [
+        :state_variable, :variable_name, :target,
+        :input_mechanism, :input_variable,
+    ]
+) <:
+AbstractBayesNet
 
 """
     VariableSpace
@@ -106,7 +122,7 @@ for the standard instantiation.
 A variable space with `Symbol` labels, `Int` positions and [`KernelRef`](@ref)
 references: `VariableSpaceUntyped{Symbol, Int, KernelRef}`.
 """
-const VariableSpace = VariableSpaceUntyped{Symbol,Int,KernelRef}
+const VariableSpace = VariableSpaceUntyped{Symbol, Int, KernelRef}
 
 """
     BayesNet
@@ -133,4 +149,4 @@ julia> parents(bn, :Wet) .|> v -> variable_name(bn, v)
  :Sprinkler
 ```
 """
-const BayesNet = BayesNetUntyped{Symbol,Int,KernelRef}
+const BayesNet = BayesNetUntyped{Symbol, Int, KernelRef}

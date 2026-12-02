@@ -2,18 +2,20 @@ using Random
 
 # Property tests over random small DAGs (SPEC section 56).
 
-function random_model(rng::AbstractRNG; nvars::Integer=rand(rng, 2:5),
-                      max_states::Integer=3,
-                      max_parents::Integer=2)
+function random_model(
+        rng::AbstractRNG; nvars::Integer = rand(rng, 2:5),
+        max_states::Integer = 3,
+        max_parents::Integer = 2
+    )
     names_ = [Symbol("V", i) for i in 1:nvars]
     vars = [x => [Symbol(x, "_", j) for j in 1:rand(rng, 2:max_states)] for x in names_]
-    mechs = Pair{Symbol,Any}[]
+    mechs = Pair{Symbol, Any}[]
     for i in 2:nvars
         k = rand(rng, 0:min(max_parents, i - 1))
         ps = shuffle(rng, names_[1:(i - 1)])[1:k]   # random parent order too
         push!(mechs, names_[i] => Tuple(ps))
     end
-    bn = bayesnet(vars...; mechanisms=mechs)
+    bn = bayesnet(vars...; mechanisms = mechs)
     m = BayesModel(bn)
     for x in names_
         m = bind_kernel(m, x => random_kernel(rng, parent_space(m, x), space(m, x)))
@@ -48,7 +50,7 @@ end
         end
         # 2-3 (sampling only; VE lives in BayesianNetworkInference.jl)
         if trial <= 5
-            smp = sample(m, 3000; rng=rng)
+            smp = sample(m, 3000; rng = rng)
             for z in variable_names(bn)
                 est = empirical_marginal(smp, z, space(m, z))
                 @test maximum(abs.(est.table .- marginal(m, z).table)) < 0.05

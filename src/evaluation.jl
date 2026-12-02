@@ -14,11 +14,11 @@ const DEFAULT_MAX_STATES = 1_000_000
 # Preconditions shared by the brute-force evaluators: a closed, uniquely named model
 # whose every mechanism resolves and is normalised within `atol`, with at most
 # `max_states` joint states. Returns the variable ids in topological order.
-function _closed_semantics(m::BayesModel, max_states::Integer, atol::Real=DEFAULT_ATOL)
-    validate(m; closed=true, unique_names=true, semantics=true, atol=atol)
+function _closed_semantics(m::BayesModel, max_states::Integer, atol::Real = DEFAULT_ATOL)
+    validate(m; closed = true, unique_names = true, semantics = true, atol = atol)
     bn = m.syntax
     order = topological_order(bn)
-    n = prod(BigInt[nstates(bn, v) for v in order]; init=big(1))
+    n = prod(BigInt[nstates(bn, v) for v in order]; init = big(1))
     n <= max_states || throw(ModelTooLargeError(Int(min(n, typemax(Int))), max_states))
     return order
 end
@@ -48,15 +48,21 @@ end
 # The kernels of a product of mechanisms, in mechanism order: for each mechanism its
 # resolved and checked kernel as bound, and the positions, in `pos`, of its target and then
 # its inputs.
-function _mechanism_kernels(bn::AbstractBayesNet, lookup, pos::AbstractDict{Int,Int};
-                            atol::Real=DEFAULT_ATOL)
-    out = Tuple{FiniteKernel,Vector{Int}}[]
+function _mechanism_kernels(
+        bn::AbstractBayesNet, lookup, pos::AbstractDict{Int, Int};
+        atol::Real = DEFAULT_ATOL
+    )
+    out = Tuple{FiniteKernel, Vector{Int}}[]
     for mech in mechanisms(bn)
         k = _resolve_kernel(bn, mech, lookup)
         k === nothing &&
-            throw(MissingKernelError(variable_name(bn, target(bn, mech)),
-                                     kernel_ref(bn, mech)))
-        _check_kernel(bn, mech, k; atol=atol)
+            throw(
+            MissingKernelError(
+                variable_name(bn, target(bn, mech)),
+                _set_kernel_ref(bn, mech)
+            )
+        )
+        _check_kernel(bn, mech, k; atol = atol)
         axes = Int[pos[target(bn, mech)]; Int[pos[p] for p in inputs(bn, mech)]]
         push!(out, (k, axes))
     end
@@ -65,10 +71,14 @@ end
 
 # The factors of a product of mechanisms: for each mechanism the kernel table
 # (outputs-first) and the positions, in `pos`, of its target and then its inputs.
-function _factors(bn::AbstractBayesNet, lookup, pos::AbstractDict{Int,Int};
-                  atol::Real=DEFAULT_ATOL)
-    return _Factor[_Factor(k.table, axes)
-                   for (k, axes) in _mechanism_kernels(bn, lookup, pos; atol=atol)]
+function _factors(
+        bn::AbstractBayesNet, lookup, pos::AbstractDict{Int, Int};
+        atol::Real = DEFAULT_ATOL
+    )
+    return _Factor[
+        _Factor(k.table, axes)
+            for (k, axes) in _mechanism_kernels(bn, lookup, pos; atol = atol)
+    ]
 end
 
 # For nonnegative kernels, row-mass deviations compound multiplicatively.
@@ -141,24 +151,28 @@ julia> sum(J.table) ≈ 1
 true
 ```
 """
-function joint_distribution(m::BayesModel; variables=nothing,
-                            max_states::Integer=DEFAULT_MAX_STATES,
-                            atol::Real=DEFAULT_ATOL)
+function joint_distribution(
+        m::BayesModel; variables = nothing,
+        max_states::Integer = DEFAULT_MAX_STATES,
+        atol::Real = DEFAULT_ATOL
+    )
     order = _closed_semantics(m, max_states, atol)
     bn = m.syntax
     ids = variables === nothing ? order : Int[variable_id(bn, x) for x in variables]
     sort(ids) == sort(order) ||
         throw(ArgumentError("variables must be a permutation of all variable names; use marginal for a subset"))
-    pos = Dict{Int,Int}(v => i for (i, v) in enumerate(ids))
+    pos = Dict{Int, Int}(v => i for (i, v) in enumerate(ids))
     dims = Tuple(nstates(bn, v) for v in ids)
-    factors = _factors(bn, m.kernels, pos; atol=atol)
+    factors = _factors(bn, m.kernels, pos; atol = atol)
     T = zeros(Float64, dims)
     for ci in CartesianIndices(dims)
         T[ci] = _product(factors, ci)
     end
     # Validation tolerance compounds once per mechanism, not once per boundary port.
-    return FiniteKernel(FiniteSpace(), FiniteSpace(FiniteAxis[axis(bn, v) for v in ids]),
-                        T; atol=_joint_atol(atol, length(factors)))
+    return FiniteKernel(
+        FiniteSpace(), FiniteSpace(FiniteAxis[axis(bn, v) for v in ids]),
+        T; atol = _joint_atol(atol, length(factors))
+    )
 end
 
 """
@@ -187,7 +201,7 @@ end
 """
 joint_table(m::BayesModel; kw...) = JointTable(joint_distribution(m; kw...))
 
-function Base.getindex(jt::JointTable, assignment::Pair{Symbol,Symbol}...)
+function Base.getindex(jt::JointTable, assignment::Pair{Symbol, Symbol}...)
     length(assignment) == length(jt.variables) ||
         throw(ArgumentError("expected one state per variable ($(jt.variables)), got $(collect(assignment))"))
     idx = Vector{Int}(undef, length(jt.variables))
@@ -202,16 +216,18 @@ function Base.getindex(jt::JointTable, assignment::Pair{Symbol,Symbol}...)
 end
 
 function Base.show(io::IO, jt::JointTable)
-    return print(io, "JointTable(", join(jt.variables, " ⊗ "), "; ", length(jt.table),
-                 " entries)")
+    return print(
+        io, "JointTable(", join(jt.variables, " ⊗ "), "; ", length(jt.table),
+        " entries)"
+    )
 end
 
 # Conditioning and marginals
 ############################
 
-_evidence_dict(ev::AbstractDict{Symbol,Symbol}) = Dict{Symbol,Symbol}(ev)
-_evidence_dict(ev::AbstractVector{<:Pair{Symbol,Symbol}}) = Dict{Symbol,Symbol}(ev)
-_evidence_dict(ev::Pair{Symbol,Symbol}) = Dict{Symbol,Symbol}(ev)
+_evidence_dict(ev::AbstractDict{Symbol, Symbol}) = Dict{Symbol, Symbol}(ev)
+_evidence_dict(ev::AbstractVector{<:Pair{Symbol, Symbol}}) = Dict{Symbol, Symbol}(ev)
+_evidence_dict(ev::Pair{Symbol, Symbol}) = Dict{Symbol, Symbol}(ev)
 
 # Trust (ADR 0014, ADR 0016). `marginal` and `conditional` answer first in binary64 (the
 # binary64 run). A binary64 run is untrusted if its final mass is not a normal positive
@@ -243,23 +259,25 @@ _reliable_mass(t::Real) = isfinite(t) && t >= floatmin(Float64)
 # A brute-force query (SPEC §14): the variables of a closed model in topological order, the
 # kernel of each mechanism as bound and as a `_Factor`, and the positions among the variables
 # of the evidence (position => state index) and of the query variables.
-struct _Query{B<:AbstractBayesNet}
+struct _Query{B <: AbstractBayesNet}
     bn::B
     order::Vector{Int}
     dims::Vector{Int}
     kernels::Vector{FiniteKernel}
     factors::Vector{_Factor}
-    fixed::Vector{Pair{Int,Int}}
+    fixed::Vector{Pair{Int, Int}}
     qpos::Vector{Int}
 end
 
-function _query(m::BayesModel, vars::AbstractVector{Symbol}, ev::Dict{Symbol,Symbol},
-                max_states::Integer, atol::Real)
+function _query(
+        m::BayesModel, vars::AbstractVector{Symbol}, ev::Dict{Symbol, Symbol},
+        max_states::Integer, atol::Real
+    )
     order = _closed_semantics(m, max_states, atol)
     bn = m.syntax
-    pos = Dict{Int,Int}(v => i for (i, v) in enumerate(order))
-    ks = _mechanism_kernels(bn, m.kernels, pos; atol=atol)
-    fixed = Pair{Int,Int}[]
+    pos = Dict{Int, Int}(v => i for (i, v) in enumerate(order))
+    ks = _mechanism_kernels(bn, m.kernels, pos; atol = atol)
+    fixed = Pair{Int, Int}[]
     for (x, s) in ev
         has_variable(bn, x) || throw(UnknownVariableError(x))
         v = variable_id(bn, x)
@@ -273,9 +291,11 @@ function _query(m::BayesModel, vars::AbstractVector{Symbol}, ev::Dict{Symbol,Sym
         push!(qpos, pos[variable_id(bn, x)])
     end
     allunique(qpos) || throw(ArgumentError("the query variables $(vars) repeat"))
-    return _Query(bn, order, Int[nstates(bn, v) for v in order],
-                  FiniteKernel[k for (k, _) in ks],
-                  _Factor[_Factor(k.table, axes) for (k, axes) in ks], fixed, qpos)
+    return _Query(
+        bn, order, Int[nstates(bn, v) for v in order],
+        FiniteKernel[k for (k, _) in ks],
+        _Factor[_Factor(k.table, axes) for (k, axes) in ks], fixed, qpos
+    )
 end
 
 # The space of the variables at positions `ps`.
@@ -303,7 +323,7 @@ struct _Run
     total::Float64
     trusted::Bool
     nonzero::Bool
-    negative::Union{Nothing,BitArray}
+    negative::Union{Nothing, BitArray}
 end
 
 # One product of the run, and whether it or an operand has magnitude below `floatmin` while
@@ -360,24 +380,30 @@ end
 function _binary64_posterior(q::_Query, run::_Run, normalise::Bool)
     (run.trusted && _reliable_mass(run.total)) || return nothing
     T = normalise ? run.T ./ run.total : run.T
-    J = FiniteKernel{Float64,ndims(T)}(FiniteSpace(),
-                                       _positions_space(q, eachindex(q.order)),
-                                       T; check=false)
+    J = FiniteKernel{Float64, ndims(T)}(
+        FiniteSpace(),
+        _positions_space(q, eachindex(q.order)),
+        T; check = false
+    )
     return marginal(J, q.qpos)
 end
 
 # For each cell of the query variables, whether `B` holds at a configuration in it.
 function _cells_any(B::AbstractArray{Bool}, keep::Vector{Int})
     drop = Tuple(setdiff(1:ndims(B), keep))
-    t = isempty(drop) ? B : dropdims(any(B; dims=drop); dims=drop)
+    t = isempty(drop) ? B : dropdims(any(B; dims = drop); dims = drop)
     return permutedims(t, Tuple(invperm(sortperm(keep))))
 end
 
 _takes_part(negative) = negative !== nothing && any(negative)
 
 function _indeterminate_mass(ev, mass, budget)
-    return throw(IndeterminatePosteriorError(ev,
-                                             "the evidence mass $(mass) is within the tolerance budget $(budget) of zero"))
+    return throw(
+        IndeterminatePosteriorError(
+            ev,
+            "the evidence mass $(mass) is within the tolerance budget $(budget) of zero"
+        )
+    )
 end
 
 function _indeterminate_cell(ev, v)
@@ -389,7 +415,7 @@ end
 # BigFloat its exact dyadic value, and a rational or an integer itself, never a Float64
 # rounding of it. Zero is `(0, 0, 1)`, whatever exponent `_dyadic` gives it (`-1074`), so that
 # a zero entry does not lower the common power of two of the exact run.
-function _odd(n::BigInt, p::Int, d::BigInt=big(1))
+function _odd(n::BigInt, p::Int, d::BigInt = big(1))
     iszero(n) && return big(0), 0, big(1)
     k = trailing_zeros(n)
     return n >> k, p + k, d
@@ -399,7 +425,7 @@ function _exact_entry(x::BigFloat)
     n, p, s = Base.decompose(x)
     return _odd(BigInt(n) * s, Int(p))
 end
-_exact_entry(x::Union{Float16,Float32}) = _exact_entry(Float64(x))
+_exact_entry(x::Union{Float16, Float32}) = _exact_entry(Float64(x))
 _exact_entry(x::Integer) = _odd(BigInt(x), 0)
 function _exact_entry(x::Rational)
     d = BigInt(denominator(x))
@@ -414,20 +440,20 @@ _exact_entry(x::Real) = _exact_entry(Rational{BigInt}(x))
 # (`nothing` when no entry is negative).
 struct _ExactCells
     cells::Array{BigInt}
-    negative::Union{Nothing,Array{Bool}}
+    negative::Union{Nothing, Array{Bool}}
     floor::Int
     denominator::BigInt
 end
 
 function _exact_cells(q::_Query)
-    tables = Vector{Vector{Tuple{BigInt,Int}}}(undef, length(q.kernels))
+    tables = Vector{Vector{Tuple{BigInt, Int}}}(undef, length(q.kernels))
     floor, denominator, negative = 0, big(1), false
     for (i, k) in enumerate(q.kernels)
         entries = [_exact_entry(x) for x in vec(k.table)]
-        d = foldl(lcm, (e for (_, _, e) in entries); init=big(1))
+        d = foldl(lcm, (e for (_, _, e) in entries); init = big(1))
         tables[i] = [(n * div(d, e), p) for (n, p, e) in entries]
         # The least power of two of a nonzero entry: every shift below is nonnegative.
-        floor += minimum((p for (n, p, _) in entries if !iszero(n)); init=0)
+        floor += minimum((p for (n, p, _) in entries if !iszero(n)); init = 0)
         denominator *= d
         negative |= any(e -> e[1] < 0, entries)
     end
@@ -481,7 +507,7 @@ end
 # The value of an integer `c` of the exact run (a cell or a sum of cells).
 function _exact_value(x::_ExactCells, c::BigInt)
     return x.floor >= 0 ? (c << x.floor) // x.denominator :
-           c // (x.denominator << -x.floor)
+        c // (x.denominator << -x.floor)
 end
 
 # The tolerance rule on the exact run, for the posterior under `ev` whose mass is the integer
@@ -491,26 +517,30 @@ function _exact_tolerance(ev, x::_ExactCells, mass::BigInt, cells, atol::Real, n
     value = _exact_value(x, mass)
     if !(value > Rational{BigInt}(budget))
         value < Rational{BigInt}(floatmin(Float64)) &&
-            throw(IndeterminatePosteriorError(ev,
-                                              "a tolerated negative entry lies on a configuration consistent with evidence whose mass is below binary64's normal range"))
+            throw(
+            IndeterminatePosteriorError(
+                ev,
+                "a tolerated negative entry lies on a configuration consistent with evidence whose mass is below binary64's normal range"
+            )
+        )
         _indeterminate_mass(ev, _nearest_binary64(value), budget)
     end
-    v = minimum(cells; init=big(0))
+    v = minimum(cells; init = big(0))
     v < 0 && _indeterminate_cell(ev, _nearest_binary64(v, mass))
     return nothing
 end
 
-function _exact_marginal(q::_Query, ev::Dict{Symbol,Symbol}, prior::Bool, atol::Real)
+function _exact_marginal(q::_Query, ev::Dict{Symbol, Symbol}, prior::Bool, atol::Real)
     x = _exact_cells(q)
-    total = sum(x.cells; init=big(0))
+    total = sum(x.cells; init = big(0))
     !prior && _takes_part(x.negative) &&
         _exact_tolerance(ev, x, total, x.cells, atol, length(q.factors))
     iszero(total) && throw(ImpossibleEvidenceError(ev))
     # Each cell is the Float64 nearest the exact posterior of the model as bound; a prior is
     # the raw sum of the joint, as in the binary64 run.
     table = prior ? map(c -> _nearest_binary64(_exact_value(x, c)), x.cells) :
-            map(c -> _nearest_binary64(c, total), x.cells)
-    return FiniteKernel(FiniteSpace(), _positions_space(q, q.qpos), table; check=false)
+        map(c -> _nearest_binary64(c, total), x.cells)
+    return FiniteKernel(FiniteSpace(), _positions_space(q, q.qpos), table; check = false)
 end
 
 """
@@ -561,8 +591,10 @@ julia> round.(marginal(observe(m, :Vegetation => :dense), :Occupancy).table; dig
  0.6675
 ```
 """
-function marginal(m::BayesModel, vars::AbstractVector{Symbol}; evidence=m.evidence,
-                  max_states::Integer=DEFAULT_MAX_STATES, atol::Real=DEFAULT_ATOL)
+function marginal(
+        m::BayesModel, vars::AbstractVector{Symbol}; evidence = m.evidence,
+        max_states::Integer = DEFAULT_MAX_STATES, atol::Real = DEFAULT_ATOL
+    )
     ev = _evidence_dict(evidence)
     q = _query(m, vars, ev, max_states, atol)
     run = _binary64_run(q)
@@ -573,7 +605,7 @@ function marginal(m::BayesModel, vars::AbstractVector{Symbol}; evidence=m.eviden
     if !prior && _takes_part(run.negative)
         budget = _joint_atol(atol, length(q.factors))
         run.total > budget || _indeterminate_mass(ev, run.total, budget)
-        v = minimum(P.table; init=0.0)
+        v = minimum(P.table; init = 0.0)
         v < 0 && _indeterminate_cell(ev, v)
     end
     return P
@@ -581,8 +613,10 @@ end
 marginal(m::BayesModel, x::Symbol; kw...) = marginal(m, [x]; kw...)
 
 # The evidence of the column `g` of a conditional: `ev` and the configuration of `given`.
-function _column_evidence(q::_Query, ev::Dict{Symbol,Symbol}, gs, g::CartesianIndex,
-                          nt::Int)
+function _column_evidence(
+        q::_Query, ev::Dict{Symbol, Symbol}, gs, g::CartesianIndex,
+        nt::Int
+    )
     out = copy(ev)
     for (i, x) in enumerate(gs)
         out[x] = states(q.bn, q.order[q.qpos[nt + i]])[g[nt + i]]
@@ -592,8 +626,10 @@ end
 
 # The cells of the column of the query cells at `g` (a cell of the column sums).
 function _column(A, g::CartesianIndex, nt::Int)
-    return view(A, ntuple(_ -> Colon(), nt)...,
-                Tuple(g)[(nt + 1):end]...)
+    return view(
+        A, ntuple(_ -> Colon(), nt)...,
+        Tuple(g)[(nt + 1):end]...
+    )
 end
 
 # The binary64 conditional: the posterior of (target, given) divided column by column, and
@@ -605,12 +641,12 @@ function _binary64_columns(q::_Query, run::_Run, nt::Int, ev, gs, atol::Real)
     P === nothing && return nothing
     T = P.table
     tdims = ntuple(identity, nt)
-    denom = sum(T; dims=tdims)
+    denom = sum(T; dims = tdims)
     # In a trusted run, a product is zero exactly when an operand is, so a column is a
     # structural zero when all its products are zero. With no negative entry that is a zero
     # column sum; otherwise a sum can cancel to zero, and the products are looked at.
     zero = run.negative === nothing ? denom .== 0 :
-           .!any(_cells_any(run.T .!= 0, q.qpos); dims=tdims)
+        .!any(_cells_any(run.T .!= 0, q.qpos); dims = tdims)
     all(g -> zero[g] || _reliable_mass(denom[g]), eachindex(denom)) || return nothing
     out = similar(T)
     for ci in CartesianIndices(T)
@@ -618,14 +654,14 @@ function _binary64_columns(q::_Query, run::_Run, nt::Int, ev, gs, atol::Real)
         out[ci] = zero[g] ? 0.0 : T[ci] / denom[g]
     end
     if !(isempty(ev) && isempty(gs)) && run.negative !== nothing
-        takes_part = any(_cells_any(run.negative, q.qpos); dims=tdims)
+        takes_part = any(_cells_any(run.negative, q.qpos); dims = tdims)
         budget = _joint_atol(atol, length(q.factors))
         for g in CartesianIndices(denom)
             takes_part[g] || continue
             column_ev = _column_evidence(q, ev, gs, g, nt)
             mass = normalise ? denom[g] * run.total : denom[g]
             mass > budget || _indeterminate_mass(column_ev, mass, budget)
-            v = minimum(_column(out, g, nt); init=0.0)
+            v = minimum(_column(out, g, nt); init = 0.0)
             v < 0 && _indeterminate_cell(column_ev, v)
         end
     end
@@ -637,16 +673,18 @@ end
 function _exact_columns(q::_Query, nt::Int, ev, gs, atol::Real)
     x = _exact_cells(q)
     tdims = ntuple(identity, nt)
-    D = sum(x.cells; dims=tdims)
+    D = sum(x.cells; dims = tdims)
     if !(isempty(ev) && isempty(gs)) && x.negative !== nothing
-        takes_part = any(x.negative; dims=tdims)
+        takes_part = any(x.negative; dims = tdims)
         for g in CartesianIndices(D)
             takes_part[g] || continue
-            _exact_tolerance(_column_evidence(q, ev, gs, g, nt), x, D[g],
-                             _column(x.cells, g, nt), atol, length(q.factors))
+            _exact_tolerance(
+                _column_evidence(q, ev, gs, g, nt), x, D[g],
+                _column(x.cells, g, nt), atol, length(q.factors)
+            )
         end
     end
-    iszero(sum(D; init=big(0))) && throw(ImpossibleEvidenceError(ev))
+    iszero(sum(D; init = big(0))) && throw(ImpossibleEvidenceError(ev))
     out = similar(x.cells, Float64)
     for ci in CartesianIndices(x.cells)
         d = D[CartesianIndex(ntuple(i -> i <= nt ? 1 : ci[i], ndims(x.cells)))]
@@ -698,9 +736,11 @@ julia> round(probability(k, :present, :good); digits = 12)
 0.75
 ```
 """
-function conditional(m::BayesModel, target, given; evidence=m.evidence,
-                     on_zero::Symbol=:uniform, max_states::Integer=DEFAULT_MAX_STATES,
-                     atol::Real=DEFAULT_ATOL)
+function conditional(
+        m::BayesModel, target, given; evidence = m.evidence,
+        on_zero::Symbol = :uniform, max_states::Integer = DEFAULT_MAX_STATES,
+        atol::Real = DEFAULT_ATOL
+    )
     on_zero in (:uniform, :error, :nan) ||
         throw(ArgumentError("on_zero must be :uniform, :error or :nan, got :$on_zero"))
     ts = target isa Symbol ? [target] : collect(Symbol, target)
@@ -716,21 +756,27 @@ function conditional(m::BayesModel, target, given; evidence=m.evidence,
     T, zero = columns === nothing ? _exact_columns(q, nt, ev, gs, atol) : columns
     X = _positions_space(q, q.qpos[(nt + 1):end])
     Y = _positions_space(q, q.qpos[1:nt])
-    ntarget = prod(size(T)[1:nt]; init=1)
+    ntarget = prod(size(T)[1:nt]; init = 1)
     undefined = on_zero === :uniform ? 1 / ntarget : NaN
     out = similar(T)
     for ci in CartesianIndices(T)
         if zero[CartesianIndex(ntuple(i -> i <= nt ? 1 : ci[i], ndims(T)))]
             on_zero === :error &&
-                throw(ImpossibleEvidenceError(Dict{Symbol,Symbol}(gs[i - nt] => labels(factors(X)[i - nt])[ci[i]]
-                                                                  for i in
-                                                                      (nt + 1):ndims(T))))
+                throw(
+                ImpossibleEvidenceError(
+                    Dict{Symbol, Symbol}(
+                        gs[i - nt] => labels(factors(X)[i - nt])[ci[i]]
+                            for i in
+                            (nt + 1):ndims(T)
+                    )
+                )
+            )
             out[ci] = undefined
         else
             out[ci] = T[ci]
         end
     end
-    return FiniteKernel(X, Y, out; check=on_zero !== :nan, atol=atol)
+    return FiniteKernel(X, Y, out; check = on_zero !== :nan, atol = atol)
 end
 
 # Ancestral sampling
@@ -755,9 +801,11 @@ sampling, [KollerFriedman2009](@cite)). Interventions are
 part of the syntax and therefore respected; evidence is ignored (this is a sample of the
 prior or interventional distribution, not the posterior).
 """
-function sample(m::BayesModel, n::Integer; rng::AbstractRNG=default_rng(),
-                atol::Real=DEFAULT_ATOL)
-    validate(m; closed=true, unique_names=true, semantics=true, atol=atol)
+function sample(
+        m::BayesModel, n::Integer; rng::AbstractRNG = default_rng(),
+        atol::Real = DEFAULT_ATOL
+    )
+    validate(m; closed = true, unique_names = true, semantics = true, atol = atol)
     bn = m.syntax
     order = topological_order(bn)
     nv = nparts(bn, :Variable)
@@ -770,14 +818,14 @@ function sample(m::BayesModel, n::Integer; rng::AbstractRNG=default_rng(),
         tables[v] = convert(Array{Float64}, kernel(m, names_[v]).table)
         parent_ids[v] = parents(bn, v)
     end
-    out = Vector{Dict{Symbol,Symbol}}(undef, n)
+    out = Vector{Dict{Symbol, Symbol}}(undef, n)
     idx = zeros(Int, nv)
     for i in 1:n
         for v in order
             col = view(tables[v], :, (idx[p] for p in parent_ids[v])...)
             idx[v] = _draw(rng, col)
         end
-        out[i] = Dict{Symbol,Symbol}(names_[v] => labels_[v][idx[v]] for v in order)
+        out[i] = Dict{Symbol, Symbol}(names_[v] => labels_[v][idx[v]] for v in order)
     end
     return out
 end
@@ -790,19 +838,23 @@ Relative frequencies of the states of `X` in `samples` (as returned by
 [`sample`](@ref)): a dictionary, or, given the variable's space, a state `I → X` with the
 frequencies in state order, comparable to [`marginal`](@ref).
 """
-function empirical_marginal(samples::AbstractVector{<:AbstractDict{Symbol,Symbol}},
-                            x::Symbol)
-    counts = Dict{Symbol,Int}()
+function empirical_marginal(
+        samples::AbstractVector{<:AbstractDict{Symbol, Symbol}},
+        x::Symbol
+    )
+    counts = Dict{Symbol, Int}()
     for s in samples
         haskey(s, x) || throw(UnknownVariableError(x))
         counts[s[x]] = get(counts, s[x], 0) + 1
     end
     n = length(samples)
-    return Dict{Symbol,Float64}(k => c / n for (k, c) in counts)
+    return Dict{Symbol, Float64}(k => c / n for (k, c) in counts)
 end
 
-function empirical_marginal(samples::AbstractVector{<:AbstractDict{Symbol,Symbol}},
-                            x::Symbol, X::FiniteSpace)
+function empirical_marginal(
+        samples::AbstractVector{<:AbstractDict{Symbol, Symbol}},
+        x::Symbol, X::FiniteSpace
+    )
     freq = empirical_marginal(samples, x)
     a = only(factors(X))
     return state(X, Float64[get(freq, l, 0.0) for l in a.labels])

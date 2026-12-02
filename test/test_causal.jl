@@ -3,10 +3,16 @@
 
 @testset "Observation versus intervention, numerically" begin
     # Chain X -> Y -> Z with a strong dependence of Y on X.
-    chain = bind_cpt(BayesModel(bayesnet(:X => [:x0, :x1], :Y => [:y0, :y1],
-                                         :Z => [:z0, :z1];
-                                         mechanisms=[:Y => :X, :Z => :Y])),
-                     [:X => [0.3, 0.7], :Y => [0.9 0.1; 0.2 0.8], :Z => [0.6 0.4; 0.1 0.9]])
+    chain = bind_cpt(
+        BayesModel(
+            bayesnet(
+                :X => [:x0, :x1], :Y => [:y0, :y1],
+                :Z => [:z0, :z1];
+                mechanisms = [:Y => :X, :Z => :Y]
+            )
+        ),
+        [:X => [0.3, 0.7], :Y => [0.9 0.1; 0.2 0.8], :Z => [0.6 0.4; 0.1 0.9]]
+    )
     obs = observe(chain, :Y => :y1)
     doy = do_intervention(chain, :Y => :y1)
 
@@ -40,11 +46,19 @@
 
     @testset "fork (confounding)" begin
         # X -> Y, X -> Z: Y and Z are dependent through X, but do(Y) breaks the link.
-        fork = bind_cpt(BayesModel(bayesnet(:X => [:x0, :x1], :Y => [:y0, :y1],
-                                            :Z => [:z0, :z1];
-                                            mechanisms=[:Y => :X, :Z => :X])),
-                        [:X => [0.5, 0.5], :Y => [0.9 0.1; 0.1 0.9],
-                         :Z => [0.8 0.2; 0.3 0.7]])
+        fork = bind_cpt(
+            BayesModel(
+                bayesnet(
+                    :X => [:x0, :x1], :Y => [:y0, :y1],
+                    :Z => [:z0, :z1];
+                    mechanisms = [:Y => :X, :Z => :X]
+                )
+            ),
+            [
+                :X => [0.5, 0.5], :Y => [0.9 0.1; 0.1 0.9],
+                :Z => [0.8 0.2; 0.3 0.7],
+            ]
+        )
         pz = marginal(fork, :Z).table
         @test pz ≈ [0.55, 0.45]
         @test !(marginal(observe(fork, :Y => :y1), :Z).table ≈ pz)   # conditioning moves Z
@@ -52,8 +66,12 @@
         @test marginal(do_intervention(fork, :Y => :y1), :X).table ≈ [0.5, 0.5]
         # Association differs from causation: P(Z | Y) vs P(Z | do(Y)).
         assoc = conditional(fork, :Z, :Y)
-        causal = hcat([marginal(do_intervention(fork, :Y => y), :Z).table
-                       for y in [:y0, :y1]]...)
+        causal = hcat(
+            [
+                marginal(do_intervention(fork, :Y => y), :Z).table
+                    for y in [:y0, :y1]
+            ]...
+        )
         @test !(assoc.table ≈ causal)
         @test all(causal[:, j] ≈ pz for j in 1:2)
     end
@@ -67,21 +85,27 @@
         @test p_do ≈ p_obs
         # ... but not for a non-root: do(Vegetation = dense) leaves SoilMoisture alone.
         @test marginal(do_intervention(m, :Vegetation => :dense), :SoilMoisture) ≈
-              marginal(m, :SoilMoisture)
-        @test !(marginal(observe(m, :Vegetation => :dense), :SoilMoisture) ≈
-                marginal(m, :SoilMoisture))
+            marginal(m, :SoilMoisture)
+        @test !(
+            marginal(observe(m, :Vegetation => :dense), :SoilMoisture) ≈
+                marginal(m, :SoilMoisture)
+        )
         @test marginal(do_intervention(m, :Vegetation => :dense), :Occupancy) ≈
-              marginal(observe(m, :Vegetation => :dense), :Occupancy)
+            marginal(observe(m, :Vegetation => :dense), :Occupancy)
         # do(Irrigation = high) and the example query of the SPEC.
         mi = do_intervention(m, :Irrigation => :high)
         @test sum(joint_distribution(mi).table) ≈ 1
         @test marginal(mi, :Irrigation).table ≈ [0.0, 1.0]
         @test marginal(mi, :Climate).table ≈ [0.3, 0.5, 0.2]
-        q = probability(marginal(do_intervention(m, :GrazingPressure => :low), :Occupancy),
-                        :present)
+        q = probability(
+            marginal(do_intervention(m, :GrazingPressure => :low), :Occupancy),
+            :present
+        )
         @test 0 < q < 1
-        @test q ≈ probability(marginal(m, :Occupancy; evidence=[:GrazingPressure => :low]),
-                              :present)
+        @test q ≈ probability(
+            marginal(m, :Occupancy; evidence = [:GrazingPressure => :low]),
+            :present
+        )
         # Hard interventions yield normalised joints whichever variable is hit.
         for x in variable_names(syntax(m)), s in states(syntax(m), x)
             @test sum(joint_distribution(do_intervention(m, x => s)).table) ≈ 1
@@ -91,31 +115,41 @@
     @testset "soft intervention with a new kernel" begin
         m = reference_habitat_model()
         # Fenced plots: Vegetation no longer depends on GrazingPressure.
-        fenced = cpt(axis(syntax(m), :SoilMoisture), axis(syntax(m), :Vegetation),
-                     [0.5 0.4 0.1; 0.2 0.5 0.3; 0.05 0.25 0.7])
+        fenced = cpt(
+            axis(syntax(m), :SoilMoisture), axis(syntax(m), :Vegetation),
+            [0.5 0.4 0.1; 0.2 0.5 0.3; 0.05 0.25 0.7]
+        )
         ms = soft_intervention(m, :Vegetation => fenced)
-        @test validate(ms; closed=true, semantics=true) === nothing
+        @test validate(ms; closed = true, semantics = true) === nothing
         J = joint_distribution(ms)
         @test sum(J.table) ≈ 1
         @test conditional(ms, :Vegetation, :SoilMoisture) ≈ fenced
         # Vegetation is now independent of GrazingPressure.
         pv = marginal(ms, :Vegetation).table
-        @test marginal(ms, :Vegetation; evidence=[:GrazingPressure => :high]).table ≈ pv
-        @test !(marginal(m, :Vegetation; evidence=[:GrazingPressure => :high]).table ≈
-                marginal(m, :Vegetation).table)
+        @test marginal(ms, :Vegetation; evidence = [:GrazingPressure => :high]).table ≈ pv
+        @test !(
+            marginal(m, :Vegetation; evidence = [:GrazingPressure => :high]).table ≈
+                marginal(m, :Vegetation).table
+        )
         # A soft intervention that keeps the parents but changes the kernel.
-        uniform_veg = cpt([axis(syntax(m), :SoilMoisture),
-                           axis(syntax(m), :GrazingPressure)],
-                          axis(syntax(m), :Vegetation), fill(1 / 3, 3, 2, 3))
+        uniform_veg = cpt(
+            [
+                axis(syntax(m), :SoilMoisture),
+                axis(syntax(m), :GrazingPressure),
+            ],
+            axis(syntax(m), :Vegetation), fill(1 / 3, 3, 2, 3)
+        )
         mu = soft_intervention(m, :Vegetation => uniform_veg)
         @test marginal(mu, :Vegetation).table ≈ fill(1 / 3, 3)
         @test marginal(mu, :SoilMoisture) ≈ marginal(m, :SoilMoisture)
         # The tolerance of the kernel check is a keyword, as for bind_kernel.
-        rough = cpt(axis(syntax(m), :SoilMoisture), axis(syntax(m), :Vegetation),
-                    [0.5 0.4 0.1; 0.2 0.5 0.3; 0.05 0.25 0.7] .+ 1e-7; check=false)
+        rough = cpt(
+            axis(syntax(m), :SoilMoisture), axis(syntax(m), :Vegetation),
+            [0.5 0.4 0.1; 0.2 0.5 0.3; 0.05 0.25 0.7] .+ 1.0e-7; check = false
+        )
         @test_throws UnnormalizedKernelError soft_intervention(m, :Vegetation => rough)
-        mrough = soft_intervention(m, :Vegetation => rough; atol=1e-6)
-        @test validate(mrough; semantics=true, atol=1e-6) === nothing
-        @test_throws UnnormalizedKernelError validate(mrough; semantics=true)
+        mrough = soft_intervention(m, :Vegetation => rough; atol = 1.0e-6)
+        @test validate(mrough; semantics = true, atol = 1.0e-6) === nothing
+        @test_throws UnnormalizedKernelError validate(mrough; semantics = true)
     end
 end

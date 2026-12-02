@@ -10,12 +10,16 @@ using Graphs: SimpleDiGraph, SimpleGraph, nv, ne, edges, src, dst, neighbors, ha
         @test nv(g) == 7
         @test ne(g) == 6
         arcs = Set((src(e), dst(e)) for e in edges(g))
-        @test arcs == Set([(ids[:Climate], ids[:SoilMoisture]),
-                           (ids[:Irrigation], ids[:SoilMoisture]),
-                           (ids[:SoilMoisture], ids[:Vegetation]),
-                           (ids[:GrazingPressure], ids[:Vegetation]),
-                           (ids[:Vegetation], ids[:HabitatQuality]),
-                           (ids[:HabitatQuality], ids[:Occupancy])])
+        @test arcs == Set(
+            [
+                (ids[:Climate], ids[:SoilMoisture]),
+                (ids[:Irrigation], ids[:SoilMoisture]),
+                (ids[:SoilMoisture], ids[:Vegetation]),
+                (ids[:GrazingPressure], ids[:Vegetation]),
+                (ids[:Vegetation], ids[:HabitatQuality]),
+                (ids[:HabitatQuality], ids[:Occupancy]),
+            ]
+        )
     end
 
     @testset "topological_order" begin
@@ -27,17 +31,21 @@ using Graphs: SimpleDiGraph, SimpleGraph, nv, ne, edges, src, dst, neighbors, ha
             @test pos[p] < pos[v]
         end
         # Deterministic and independent of construction order.
-        shuffled = bayesnet(:Occupancy => [:absent, :present],
-                            :HabitatQuality => [:poor, :good],
-                            :Vegetation => [:sparse, :moderate, :dense],
-                            :GrazingPressure => [:low, :high],
-                            :SoilMoisture => [:low, :medium, :high],
-                            :Irrigation => [:none, :high],
-                            :Climate => [:dry, :wet];
-                            mechanisms=[:Occupancy => :HabitatQuality,
-                                        :HabitatQuality => :Vegetation,
-                                        :Vegetation => (:SoilMoisture, :GrazingPressure),
-                                        :SoilMoisture => (:Climate, :Irrigation)])
+        shuffled = bayesnet(
+            :Occupancy => [:absent, :present],
+            :HabitatQuality => [:poor, :good],
+            :Vegetation => [:sparse, :moderate, :dense],
+            :GrazingPressure => [:low, :high],
+            :SoilMoisture => [:low, :medium, :high],
+            :Irrigation => [:none, :high],
+            :Climate => [:dry, :wet];
+            mechanisms = [
+                :Occupancy => :HabitatQuality,
+                :HabitatQuality => :Vegetation,
+                :Vegetation => (:SoilMoisture, :GrazingPressure),
+                :SoilMoisture => (:Climate, :Irrigation),
+            ]
+        )
         order2 = topological_order(shuffled)
         pos2 = Dict(v => i for (i, v) in enumerate(order2))
         for v in variables(shuffled), p in parents(shuffled, v)
@@ -47,8 +55,10 @@ using Graphs: SimpleDiGraph, SimpleGraph, nv, ne, edges, src, dst, neighbors, ha
     end
 
     @testset "cycles" begin
-        cyc = bayesnet(:A => [:a], :B => [:b], :C => [:c];
-                       mechanisms=[:A => :C, :B => :A, :C => :B])
+        cyc = bayesnet(
+            :A => [:a], :B => [:b], :C => [:c];
+            mechanisms = [:A => :C, :B => :A, :C => :B]
+        )
         @test !is_acyclic(cyc)
         @test_throws CyclicBayesNetError topological_order(cyc)
         err = try
@@ -59,8 +69,10 @@ using Graphs: SimpleDiGraph, SimpleGraph, nv, ne, edges, src, dst, neighbors, ha
         @test Set(err.variables) == Set([:A, :B, :C])
         @test occursin("A, B, C", sprint(showerror, err))
         # A variable downstream of a cycle is reported too.
-        cyc2 = bayesnet(:A => [:a], :B => [:b], :D => [:d];
-                        mechanisms=[:A => :B, :B => :A, :D => :A])
+        cyc2 = bayesnet(
+            :A => [:a], :B => [:b], :D => [:d];
+            mechanisms = [:A => :B, :B => :A, :D => :A]
+        )
         @test_throws CyclicBayesNetError topological_order(cyc2)
     end
 
@@ -69,14 +81,18 @@ using Graphs: SimpleDiGraph, SimpleGraph, nv, ne, edges, src, dst, neighbors, ha
         @test mg isa SimpleGraph
         @test nv(mg) == 7
         undirected(g) = Set(minmax(src(e), dst(e)) for e in edges(g))
-        @test undirected(mg) == Set([minmax(ids[:Climate], ids[:SoilMoisture]),
-                                     minmax(ids[:Irrigation], ids[:SoilMoisture]),
-                                     minmax(ids[:Climate], ids[:Irrigation]),
-                                     minmax(ids[:SoilMoisture], ids[:Vegetation]),
-                                     minmax(ids[:GrazingPressure], ids[:Vegetation]),
-                                     minmax(ids[:SoilMoisture], ids[:GrazingPressure]),
-                                     minmax(ids[:Vegetation], ids[:HabitatQuality]),
-                                     minmax(ids[:HabitatQuality], ids[:Occupancy])])
+        @test undirected(mg) == Set(
+            [
+                minmax(ids[:Climate], ids[:SoilMoisture]),
+                minmax(ids[:Irrigation], ids[:SoilMoisture]),
+                minmax(ids[:Climate], ids[:Irrigation]),
+                minmax(ids[:SoilMoisture], ids[:Vegetation]),
+                minmax(ids[:GrazingPressure], ids[:Vegetation]),
+                minmax(ids[:SoilMoisture], ids[:GrazingPressure]),
+                minmax(ids[:Vegetation], ids[:HabitatQuality]),
+                minmax(ids[:HabitatQuality], ids[:Occupancy]),
+            ]
+        )
         # `SimpleGraph` stores each undirected edge once, where Catlab's `SymmetricGraph`
         # stored it as a pair of involutive edges (16 there, 8 here).
         @test ne(mg) == 8

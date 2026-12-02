@@ -66,17 +66,25 @@ function _check_generators!(errs, bn::AbstractBayesNet, closed::Bool)
             push!(errs, MissingMechanismError(variable_name(bn, v), v))
         end
     end
+    return
 end
 
-function _check_positions!(errs, bn, ob::Symbol, owner_ob::Symbol, owner_hom::Symbol,
-                           pos_attr::Symbol, name_attr::Symbol)
+function _check_positions!(
+        errs, bn, ob::Symbol, owner_ob::Symbol, owner_hom::Symbol,
+        pos_attr::Symbol, name_attr::Symbol
+    )
     for o in parts(bn, owner_ob)
         members = incident(bn, o, owner_hom)
         isempty(members) && continue
         positions = sort(Int[subpart(bn, x, pos_attr) for x in members])
-        positions == 1:length(positions) ||
-            push!(errs, PositionError(ob, subpart(bn, o, name_attr), o, positions))
+        if positions != 1:length(positions)
+            owner_name = subpart(bn, o, name_attr)
+            (owner_name === nothing || owner_name isa ACSets.AttrVar) &&
+                throw(MissingAttributeError(owner_ob, o, name_attr))
+            push!(errs, PositionError(ob, owner_name, o, positions))
+        end
     end
+    return
 end
 
 function _check_nonempty_states!(errs, bn::AbstractBayesNet)
@@ -91,7 +99,7 @@ function _check_state_names!(errs, bn::AbstractBayesNet)
     for v in parts(bn, :Variable)
         seen = Set{Symbol}()
         for s in incident(bn, v, :state_variable)
-            name = subpart(bn, s, :state_name)
+            name = _state_name(bn, s)
             if name in seen
                 push!(errs, DuplicateStateError(variable_name(bn, v), v, name))
             else
@@ -99,6 +107,7 @@ function _check_state_names!(errs, bn::AbstractBayesNet)
             end
         end
     end
+    return
 end
 
 function _check_self_inputs!(errs, bn::AbstractBayesNet)
@@ -107,23 +116,28 @@ function _check_self_inputs!(errs, bn::AbstractBayesNet)
         t in inputs(bn, m) &&
             push!(errs, SelfInputError(mechanism_name(bn, m), m, variable_name(bn, t)))
     end
+    return
 end
 
 function _check_acyclic!(errs, bn::AbstractBayesNet)
     _, remaining = _kahn(bn)
     return isempty(remaining) ||
-           push!(errs, CyclicBayesNetError(variable_name.(Ref(bn), remaining), remaining))
+        push!(errs, CyclicBayesNetError(variable_name.(Ref(bn), remaining), remaining))
 end
 
 function _check_unique_names!(errs, bn, ob::Symbol, name_attr::Symbol)
-    groups = Dict{Symbol,Vector{Int}}()
+    groups = Dict{Symbol, Vector{Int}}()
     for p in parts(bn, ob)
-        push!(get!(groups, subpart(bn, p, name_attr), Int[]), p)
+        name = subpart(bn, p, name_attr)
+        (name === nothing || name isa ACSets.AttrVar) &&
+            throw(MissingAttributeError(ob, p, name_attr))
+        push!(get!(groups, name, Int[]), p)
     end
     for name in sort!(collect(keys(groups)))
         ids = groups[name]
         length(ids) > 1 && push!(errs, DuplicateNameError(ob, name, ids))
     end
+    return
 end
 
 """
@@ -155,19 +169,25 @@ itself. Checks 6 and 7 are skipped when check 1 fails. When check 0 fails, only 
 runs after it, because the others read the missing attributes: the result is then the
 missing attributes and the dangling references, never a `MethodError`.
 """
-function validation_errors(bn::AbstractBayesNet; closed::Bool=false,
-                           unique_names::Bool=false)
+function validation_errors(
+        bn::AbstractBayesNet; closed::Bool = false,
+        unique_names::Bool = false
+    )
     errs = Exception[]
     attrs_ok = _check_attributes!(errs, bn)
     refs_ok = _check_references!(errs, bn)
     attrs_ok || return errs
     _check_generators!(errs, bn, closed)
-    _check_positions!(errs, bn, :State, :Variable, :state_variable, :state_position,
-                      :variable_name)
+    _check_positions!(
+        errs, bn, :State, :Variable, :state_variable, :state_position,
+        :variable_name
+    )
     _check_state_names!(errs, bn)
     _check_nonempty_states!(errs, bn)
-    _check_positions!(errs, bn, :Input, :Mechanism, :input_mechanism, :input_position,
-                      :mechanism_name)
+    _check_positions!(
+        errs, bn, :Input, :Mechanism, :input_mechanism, :input_position,
+        :mechanism_name
+    )
     if refs_ok
         _check_self_inputs!(errs, bn)
         _check_acyclic!(errs, bn)

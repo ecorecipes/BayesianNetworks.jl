@@ -16,17 +16,21 @@ states are those of the `habitat_reference` fixtures of BayesianNetworkFormats.j
 that [`reference_habitat_model`](@ref) and the files agree.
 """
 function reference_habitat_bn()
-    return bayesnet(:Climate => [:dry, :normal, :wet],
-                    :Irrigation => [:low, :high],
-                    :SoilMoisture => [:low, :medium, :high],
-                    :GrazingPressure => [:low, :high],
-                    :Vegetation => [:sparse, :moderate, :dense],
-                    :HabitatQuality => [:poor, :good],
-                    :Occupancy => [:absent, :present];
-                    mechanisms=[:SoilMoisture => (:Climate, :Irrigation),
-                                :Vegetation => (:SoilMoisture, :GrazingPressure),
-                                :HabitatQuality => (:Vegetation,),
-                                :Occupancy => (:HabitatQuality,)])
+    return bayesnet(
+        :Climate => [:dry, :normal, :wet],
+        :Irrigation => [:low, :high],
+        :SoilMoisture => [:low, :medium, :high],
+        :GrazingPressure => [:low, :high],
+        :Vegetation => [:sparse, :moderate, :dense],
+        :HabitatQuality => [:poor, :good],
+        :Occupancy => [:absent, :present];
+        mechanisms = [
+            :SoilMoisture => (:Climate, :Irrigation),
+            :Vegetation => (:SoilMoisture, :GrazingPressure),
+            :HabitatQuality => (:Vegetation,),
+            :Occupancy => (:HabitatQuality,),
+        ]
+    )
 end
 
 """
@@ -54,14 +58,18 @@ function reference_habitat_model()
     veg[2, 2, :] = [0.4, 0.45, 0.15]
     veg[3, 1, :] = [0.05, 0.3, 0.65]
     veg[3, 2, :] = [0.2, 0.5, 0.3]
-    return bind_cpt(m,
-                    [:Climate => [0.3, 0.5, 0.2],
-                     :Irrigation => [0.6, 0.4],
-                     :SoilMoisture => sm,
-                     :GrazingPressure => [0.5, 0.5],
-                     :Vegetation => veg,
-                     :HabitatQuality => [0.85 0.15; 0.4 0.6; 0.15 0.85],
-                     :Occupancy => [0.8 0.2; 0.25 0.75]])
+    return bind_cpt(
+        m,
+        [
+            :Climate => [0.3, 0.5, 0.2],
+            :Irrigation => [0.6, 0.4],
+            :SoilMoisture => sm,
+            :GrazingPressure => [0.5, 0.5],
+            :Vegetation => veg,
+            :HabitatQuality => [0.85 0.15; 0.4 0.6; 0.15 0.85],
+            :Occupancy => [0.8 0.2; 0.25 0.75],
+        ]
+    )
 end
 
 """
@@ -78,21 +86,27 @@ With `management = true` every slice also carries the exogenous variable `Manage
 (none, cull) with a prior mechanism and the edge `Management_t -> Herbivores_t`
 (parent order of `Herbivores` is `(Vegetation, Management)`).
 """
-function vegetation_herbivore_dbn(; management::Bool=false)
+function vegetation_herbivore_dbn(; management::Bool = false)
     herb_parents = management ? (:Vegetation, :Management) : (:Vegetation,)
     vars = Any[:Vegetation => [:sparse, :dense], :Herbivores => [:low, :high]]
     management && push!(vars, :Management => [:none, :cull])
-    initial = bayesnet(vars...; mechanisms=[:Herbivores => herb_parents])
-    transition = bayesnet(vars..., lagged(:Vegetation, 1) => [:sparse, :dense],
-                          lagged(:Herbivores, 1) => [:low, :high];
-                          mechanisms=[:Vegetation => (lagged(:Vegetation, 1),
-                                                      lagged(:Herbivores, 1)),
-                                      :Herbivores => herb_parents],
-                          closed=false)
+    initial = bayesnet(vars...; mechanisms = [:Herbivores => herb_parents])
+    transition = bayesnet(
+        vars..., lagged(:Vegetation, 1) => [:sparse, :dense],
+        lagged(:Herbivores, 1) => [:low, :high];
+        mechanisms = [
+            :Vegetation => (
+                lagged(:Vegetation, 1),
+                lagged(:Herbivores, 1),
+            ),
+            :Herbivores => herb_parents,
+        ],
+        closed = false
+    )
     if management
         add_mechanism!(transition, :Management)
     end
-    return DynamicBayesNet(initial, transition; lags=1)
+    return DynamicBayesNet(initial, transition; lags = 1)
 end
 
 """
@@ -107,8 +121,8 @@ response is the same as in the initial slice. With `management = true`, `Managem
 (0.8, 0.2)` in every slice and culling lowers `P(Herbivores = high | Vegetation)` to
 `0.1, 0.4`.
 """
-function vegetation_herbivore_model(; management::Bool=false)
-    dm = DynamicBayesModel(vegetation_herbivore_dbn(; management=management))
+function vegetation_herbivore_model(; management::Bool = false)
+    dm = DynamicBayesModel(vegetation_herbivore_dbn(; management = management))
     veg = zeros(2, 2, 2)                 # (Vegetation[t-1], Herbivores[t-1], Vegetation)
     veg[1, 1, :] = [0.5, 0.5]            # sparse, low
     veg[1, 2, :] = [0.8, 0.2]            # sparse, high
@@ -124,11 +138,11 @@ function vegetation_herbivore_model(; management::Bool=false)
     else
         [0.7 0.3; 0.3 0.7]               # rows = Vegetation
     end
-    dm = bind_cpt(dm, [:Vegetation => [0.4, 0.6], :Herbivores => herb]; slice=:initial)
-    dm = bind_cpt(dm, [:Vegetation => veg, :Herbivores => herb]; slice=:transition)
+    dm = bind_cpt(dm, [:Vegetation => [0.4, 0.6], :Herbivores => herb]; slice = :initial)
+    dm = bind_cpt(dm, [:Vegetation => veg, :Herbivores => herb]; slice = :transition)
     if management
-        dm = bind_cpt(dm, :Management => [0.8, 0.2]; slice=:initial)
-        dm = bind_cpt(dm, :Management => [0.8, 0.2]; slice=:transition)
+        dm = bind_cpt(dm, :Management => [0.8, 0.2]; slice = :initial)
+        dm = bind_cpt(dm, :Management => [0.8, 0.2]; slice = :transition)
     end
     return dm
 end

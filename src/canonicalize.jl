@@ -17,7 +17,7 @@ the old part ids, so canonical forms of such networks can differ even when the n
 are isomorphic. See [`is_isomorphic`](@ref).
 """
 function canonicalize(bn::AbstractBayesNet)
-    return _canonical_copy(bn, sort(variables(bn); by=v -> (variable_name(bn, v), v)))
+    return _canonical_copy(bn, sort(variables(bn); by = v -> (variable_name(bn, v), v)))
 end
 
 # The canonical form of `bn` for a given ordering of its variables. `canonicalize` uses
@@ -25,28 +25,40 @@ end
 # that only permute equally named variables.
 function _canonical_copy(bn::AbstractBayesNet, old_vars::AbstractVector{Int})
     out = constructor(bn)()
-    new_var = Dict{Int,Int}()
+    new_var = Dict{Int, Int}()
     for v in old_vars
-        new_var[v] = add_part!(out, :Variable; variable_name=variable_name(bn, v),
-                               space_ref=subpart(bn, v, :space_ref))
+        new_var[v] = add_part!(
+            out, :Variable; variable_name = variable_name(bn, v),
+            space_ref = subpart(bn, v, :space_ref)
+        )
         for s in state_ids(bn, v)
-            add_part!(out, :State; state_variable=new_var[v],
-                      state_name=subpart(bn, s, :state_name),
-                      state_position=subpart(bn, s, :state_position))
+            add_part!(
+                out, :State; state_variable = new_var[v],
+                state_name = subpart(bn, s, :state_name),
+                state_position = subpart(bn, s, :state_position)
+            )
         end
     end
-    old_mechs = sort(mechanisms(bn);
-                     by=m -> (get(new_var, subpart(bn, m, :target), 0),
-                              mechanism_name(bn, m), m))
+    old_mechs = sort(
+        mechanisms(bn);
+        by = m -> (
+            get(new_var, subpart(bn, m, :target), 0),
+            mechanism_name(bn, m), m,
+        )
+    )
     for m in old_mechs
         t = subpart(bn, m, :target)
-        new_m = add_part!(out, :Mechanism; target=get(new_var, t, 0),
-                          mechanism_name=mechanism_name(bn, m),
-                          kernel_ref=subpart(bn, m, :kernel_ref))
+        new_m = add_part!(
+            out, :Mechanism; target = get(new_var, t, 0),
+            mechanism_name = mechanism_name(bn, m),
+            kernel_ref = subpart(bn, m, :kernel_ref)
+        )
         for i in input_ids(bn, m)
-            add_part!(out, :Input; input_mechanism=new_m,
-                      input_variable=get(new_var, subpart(bn, i, :input_variable), 0),
-                      input_position=subpart(bn, i, :input_position))
+            add_part!(
+                out, :Input; input_mechanism = new_m,
+                input_variable = get(new_var, subpart(bn, i, :input_variable), 0),
+                input_position = subpart(bn, i, :input_position)
+            )
         end
     end
     return out
@@ -67,8 +79,10 @@ remaining orderings are searched exhaustively. `max_orderings` caps that search;
 network whose equally named variables admit more orderings than this throws
 [`ModelTooLargeError`](@ref).
 """
-function is_isomorphic(a::AbstractBayesNet, b::AbstractBayesNet;
-                       max_orderings::Integer=100_000)
+function is_isomorphic(
+        a::AbstractBayesNet, b::AbstractBayesNet;
+        max_orderings::Integer = 100_000
+    )
     canonicalize(a) == canonicalize(b) && return true
     _names_unique(a) && _names_unique(b) && return false
     return _isomorphic_by_search(a, b, max_orderings)
@@ -81,11 +95,11 @@ end
 # Variable ids of `bn` grouped by name, each group in ascending id order, the groups in
 # the order the names appear in a canonical ordering.
 function _name_groups(bn::AbstractBayesNet)
-    order = sort(variables(bn); by=v -> (variable_name(bn, v), v))
+    order = sort(variables(bn); by = v -> (variable_name(bn, v), v))
     groups = Vector{Int}[]
     for v in order
         if !isempty(groups) &&
-           variable_name(bn, first(last(groups))) == variable_name(bn, v)
+                variable_name(bn, first(last(groups))) == variable_name(bn, v)
             push!(last(groups), v)
         else
             push!(groups, Int[v])
@@ -106,16 +120,18 @@ function _permutations(xs::Vector{Int})
     return out
 end
 
-function _isomorphic_by_search(a::AbstractBayesNet, b::AbstractBayesNet,
-                               max_orderings::Integer)
+function _isomorphic_by_search(
+        a::AbstractBayesNet, b::AbstractBayesNet,
+        max_orderings::Integer
+    )
     groups = _name_groups(a)
-    total = prod(BigInt[factorial(big(length(g))) for g in groups]; init=big(1))
+    total = prod(BigInt[factorial(big(length(g))) for g in groups]; init = big(1))
     total <= max_orderings ||
         throw(ModelTooLargeError(Int(min(total, typemax(Int))), Int(max_orderings)))
     target = canonicalize(b)
     perms = [_permutations(g) for g in groups]
     for choice in Iterators.product(perms...)
-        _canonical_copy(a, reduce(vcat, choice; init=Int[])) == target && return true
+        _canonical_copy(a, reduce(vcat, choice; init = Int[])) == target && return true
     end
     return false
 end

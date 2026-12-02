@@ -13,7 +13,7 @@ using BayesianNetworkFormats: BayesianNetworkFormats
 # `Union`, on which `parentmodule` throws, so only data types are considered.
 function owned_exception_types(M)
     types = Type[]
-    for n in names(M; all=true)
+    for n in names(M; all = true)
         isdefined(M, n) || continue
         T = getglobal(M, n)
         T isa DataType && T <: Exception && parentmodule(T) === M && push!(types, T)
@@ -42,8 +42,12 @@ end
         owned = owned_exception_types(BayesianNetworks)
         # The search is not vacuous: it finds the root and the 29 concrete types.
         @test BayesNetError in owned
-        @test issubset([UnknownVariableError, FormatError, ImpossibleEvidenceError,
-                        UnnormalizedKernelError, NotUnrolledError], owned)
+        @test issubset(
+            [
+                UnknownVariableError, FormatError, ImpossibleEvidenceError,
+                UnnormalizedKernelError, NotUnrolledError,
+            ], owned
+        )
         @test length(owned) >= 30
         for T in owned
             @test T <: BayesNetError
@@ -69,9 +73,13 @@ end
         # Every exception type of the stand-alone Graphviz submodule is covered, so a new
         # one there cannot be missed.
         graphviz = owned_exception_types(BayesianNetworks.Graphviz)
-        @test issubset([Graphviz.UnavailableGraphvizError,
-                        Graphviz.UnknownLayoutProgramError],
-                       graphviz)
+        @test issubset(
+            [
+                Graphviz.UnavailableGraphvizError,
+                Graphviz.UnknownLayoutProgramError,
+            ],
+            graphviz
+        )
         for T in graphviz
             @test T <: AnyBayesNetError
         end
@@ -88,8 +96,10 @@ end
         @test_throws AnyBayesNetError validate(cyclic)
         @test caught(() -> validate(cyclic)) isa CyclicBayesNetError
         # FiniteKernels', passing through `JointTable` unchanged.
-        k = FiniteKernel(FiniteSpace(:X, [:a, :b]), FiniteSpace(:Y, [:u, :v]),
-                         fill(0.5, 2, 2))
+        k = FiniteKernel(
+            FiniteSpace(:X, [:a, :b]), FiniteSpace(:Y, [:u, :v]),
+            fill(0.5, 2, 2)
+        )
         @test_throws AnyBayesNetError JointTable(k)
         @test caught(() -> JointTable(k)) isa SpaceMismatchError
         # BayesianNetworkFormats', passing through `read_bayesnet` unchanged.
@@ -99,7 +109,7 @@ end
         @test caught(() -> read_bayesnet(bad)) isa BayesianNetworkFormats.ParseError
         # The Graphviz submodule's.
         g = Graphviz.Digraph("G", Graphviz.Statement[])
-        @test_throws AnyBayesNetError Graphviz.run_graphviz(g; prog="nope")
+        @test_throws AnyBayesNetError Graphviz.run_graphviz(g; prog = "nope")
         # Outside: a missing file.
         missing_file = joinpath(mktempdir(), "missing.bif")
         e = caught(() -> read_bayesnet(missing_file))
@@ -112,9 +122,13 @@ end
         @test :AnyBayesNetError in exported
         # Drift: every exception type FiniteKernels exports, the root included.
         fk = exported_exception_names(FiniteKernels)
-        @test issubset([:FiniteKernelsError, :InvalidAxisError, :KernelShapeError,
-                        :KernelEntryError, :KernelNormalizationError, :SpaceMismatchError],
-                       fk)
+        @test issubset(
+            [
+                :FiniteKernelsError, :InvalidAxisError, :KernelShapeError,
+                :KernelEntryError, :KernelNormalizationError, :SpaceMismatchError,
+            ],
+            fk
+        )
         for n in fk
             @test n in exported
             @test getglobal(BayesianNetworks, n) === getglobal(FiniteKernels, n)
@@ -122,7 +136,7 @@ end
         # Of BayesianNetworkFormats, the root only.
         @test :BayesianNetworkFormatsError in exported
         @test BayesianNetworkFormatsError ===
-              BayesianNetworkFormats.BayesianNetworkFormatsError
+            BayesianNetworkFormats.BayesianNetworkFormatsError
         fmt = exported_exception_names(BayesianNetworkFormats)
         @test issubset([:ParseError, :ValidationError, :NotNormalizedError], fmt)
         for n in fmt
@@ -132,55 +146,61 @@ end
         # What the inspect adapter sees: it loads this package with `using` and Formats
         # with `import`, so Formats' types print qualified and the frozen name bare.
         adapter = Module(:InspectAdapterLike)
-        Core.eval(adapter,
-                  :(using BayesianNetworks;
-                    using BayesianNetworkFormats: BayesianNetworkFormats))
-        shown(T) = sprint(show, T; context=:module => adapter)
+        Core.eval(
+            adapter,
+            :(
+                using BayesianNetworks;
+                using BayesianNetworkFormats: BayesianNetworkFormats
+            )
+        )
+        shown(T) = sprint(show, T; context = :module => adapter)
         @test shown(BayesianNetworkFormats.ParseError) ==
-              "BayesianNetworkFormats.ParseError"
+            "BayesianNetworkFormats.ParseError"
         @test shown(ImpossibleEvidenceError) == "ImpossibleEvidenceError"
         @test shown(KernelEntryError) == "KernelEntryError"
     end
 
     @testset "equality agrees with hash" begin
         # NaN fields: an error equals itself and an identical one.
-        e = UnnormalizedKernelError(:X, NaN, 1e-8)
+        e = UnnormalizedKernelError(:X, NaN, 1.0e-8)
         @test e == e
-        @test e == UnnormalizedKernelError(:X, NaN, 1e-8)
-        @test isequal(e, UnnormalizedKernelError(:X, NaN, 1e-8))
-        @test hash(e) == hash(UnnormalizedKernelError(:X, NaN, 1e-8))
-        @test length(Set([e, UnnormalizedKernelError(:X, NaN, 1e-8)])) == 1
+        @test e == UnnormalizedKernelError(:X, NaN, 1.0e-8)
+        @test isequal(e, UnnormalizedKernelError(:X, NaN, 1.0e-8))
+        @test hash(e) == hash(UnnormalizedKernelError(:X, NaN, 1.0e-8))
+        @test length(Set([e, UnnormalizedKernelError(:X, NaN, 1.0e-8)])) == 1
         # Signed zeros: `isequal` tells them apart, and so does `hash`.
-        @test UnnormalizedKernelError(:X, 0.0, 1e-8) !=
-              UnnormalizedKernelError(:X, -0.0, 1e-8)
-        @test UnnormalizedKernelError(:X, 0.0, 1e-8) ==
-              UnnormalizedKernelError(:X, 0.0, 1e-8)
+        @test UnnormalizedKernelError(:X, 0.0, 1.0e-8) !=
+            UnnormalizedKernelError(:X, -0.0, 1.0e-8)
+        @test UnnormalizedKernelError(:X, 0.0, 1.0e-8) ==
+            UnnormalizedKernelError(:X, 0.0, 1.0e-8)
         # Different types never compare equal, even with equal fields.
         @test UnknownVariableError(:A) != UnknownMechanismError(:A)
         # A sample with vector, `Any`, `Dict`, `nothing`, NaN and signed-zero fields: for
         # every pair, `==` and `isequal` agree, and equal errors hash alike.
-        sample = BayesNetError[UnnormalizedKernelError(:X, NaN, 1e-8),
-                               UnnormalizedKernelError(:X, NaN, 1e-8),
-                               UnnormalizedKernelError(:X, 0.0, 1e-8),
-                               UnnormalizedKernelError(:X, -0.0, 1e-8),
-                               UnnormalizedKernelError(:Y, 0.0, 1e-8),
-                               CyclicBayesNetError([:A, :B], [1, 2]),
-                               CyclicBayesNetError([:A, :B], [1, 2]),
-                               CyclicBayesNetError([:B, :A], [2, 1]),
-                               InterfaceMismatchError(:states, 1, [:a, :b], [:a], "glue"),
-                               InterfaceMismatchError(:states, 1, [:a, :b], [:a], "glue"),
-                               InterfaceMismatchError(:length, 0, NaN, NaN, "glue"),
-                               InterfaceMismatchError(:length, 0, NaN, NaN, "glue"),
-                               InterfaceMismatchError(:length, 0, 0.0, -0.0, "glue"),
-                               InterfaceMismatchError(:length, 0, 0.0, 0.0, "glue"),
-                               ImpossibleEvidenceError(Dict(:A => :a)),
-                               ImpossibleEvidenceError(Dict(:A => :a)),
-                               ImpossibleEvidenceError(Dict{Symbol,Symbol}()),
-                               NotUnrolledError(:rollout),
-                               NotUnrolledError(:rollout, nothing),
-                               NotUnrolledError(:rollout, :A),
-                               ProofCertificateError(:x, :Variable, 0, nothing, "m"),
-                               ProofCertificateError(:x, :Variable, 0, nothing, "m")]
+        sample = BayesNetError[
+            UnnormalizedKernelError(:X, NaN, 1.0e-8),
+            UnnormalizedKernelError(:X, NaN, 1.0e-8),
+            UnnormalizedKernelError(:X, 0.0, 1.0e-8),
+            UnnormalizedKernelError(:X, -0.0, 1.0e-8),
+            UnnormalizedKernelError(:Y, 0.0, 1.0e-8),
+            CyclicBayesNetError([:A, :B], [1, 2]),
+            CyclicBayesNetError([:A, :B], [1, 2]),
+            CyclicBayesNetError([:B, :A], [2, 1]),
+            InterfaceMismatchError(:states, 1, [:a, :b], [:a], "glue"),
+            InterfaceMismatchError(:states, 1, [:a, :b], [:a], "glue"),
+            InterfaceMismatchError(:length, 0, NaN, NaN, "glue"),
+            InterfaceMismatchError(:length, 0, NaN, NaN, "glue"),
+            InterfaceMismatchError(:length, 0, 0.0, -0.0, "glue"),
+            InterfaceMismatchError(:length, 0, 0.0, 0.0, "glue"),
+            ImpossibleEvidenceError(Dict(:A => :a)),
+            ImpossibleEvidenceError(Dict(:A => :a)),
+            ImpossibleEvidenceError(Dict{Symbol, Symbol}()),
+            NotUnrolledError(:rollout),
+            NotUnrolledError(:rollout, nothing),
+            NotUnrolledError(:rollout, :A),
+            ProofCertificateError(:x, :Variable, 0, nothing, "m"),
+            ProofCertificateError(:x, :Variable, 0, nothing, "m"),
+        ]
         for a in sample, b in sample
             @test (a == b) == isequal(a, b)
             a == b && @test hash(a) == hash(b)
@@ -199,21 +219,31 @@ end
         # kernel with a NaN entry equals itself. Before, `==` used the kernel's `==` while
         # `hash` used its table, so equal errors could hash apart.
         X = FiniteSpace(:X, [:a, :b])
-        kernel_with(t) = FiniteKernel(FiniteSpace(), X, t; check=false)
-        held = BayesNetError[KernelBindingError(:X, :kernel, kernel_with([0.0, 1.0]), 1),
-                             KernelBindingError(:X, :kernel, kernel_with([-0.0, 1.0]), 1),
-                             KernelBindingError(:X, :kernel, kernel_with([NaN, 1.0]), 1),
-                             KernelBindingError(:X, :kernel, kernel_with([NaN, 1.0]), 1),
-                             KernelBindingError(:X, :kernels, [kernel_with([0.0, 1.0])],
-                                                (1, kernel_with([0.0, 1.0]))),
-                             KernelBindingError(:X, :kernels, [kernel_with([-0.0, 1.0])],
-                                                (1, kernel_with([0.0, 1.0]))),
-                             KernelBindingError(:X, :kernels,
-                                                Dict(:a => kernel_with([0.0, 1.0])),
-                                                :b => kernel_with([NaN, 1.0])),
-                             KernelBindingError(:X, :kernels,
-                                                Dict(:a => kernel_with([0.0, 1.0])),
-                                                :b => kernel_with([NaN, 1.0]))]
+        kernel_with(t) = FiniteKernel(FiniteSpace(), X, t; check = false)
+        held = BayesNetError[
+            KernelBindingError(:X, :kernel, kernel_with([0.0, 1.0]), 1),
+            KernelBindingError(:X, :kernel, kernel_with([-0.0, 1.0]), 1),
+            KernelBindingError(:X, :kernel, kernel_with([NaN, 1.0]), 1),
+            KernelBindingError(:X, :kernel, kernel_with([NaN, 1.0]), 1),
+            KernelBindingError(
+                :X, :kernels, [kernel_with([0.0, 1.0])],
+                (1, kernel_with([0.0, 1.0]))
+            ),
+            KernelBindingError(
+                :X, :kernels, [kernel_with([-0.0, 1.0])],
+                (1, kernel_with([0.0, 1.0]))
+            ),
+            KernelBindingError(
+                :X, :kernels,
+                Dict(:a => kernel_with([0.0, 1.0])),
+                :b => kernel_with([NaN, 1.0])
+            ),
+            KernelBindingError(
+                :X, :kernels,
+                Dict(:a => kernel_with([0.0, 1.0])),
+                :b => kernel_with([NaN, 1.0])
+            ),
+        ]
         @test kernel_with([0.0, 1.0]) == kernel_with([-0.0, 1.0])
         @test hash(kernel_with([0.0, 1.0])) != hash(kernel_with([-0.0, 1.0]))
         for a in held, b in held

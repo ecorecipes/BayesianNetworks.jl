@@ -328,43 +328,34 @@ This is the last vignette in the series; the scoring layer that fills
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent">
+<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
 ```
 
 ```@raw html
-<div id="ref-ChenPollino2012" class="csl-entry">
+<div id="ref-ChenPollino2012" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Chen, Serena H., and Carmel A. Pollino. 2012. “Good Practice in Bayesian
-Network Modelling.” *Environmental Modelling & Software* 37: 134–45.
-<https://doi.org/10.1016/j.envsoft.2012.03.016>.
+Chen, Serena H., and Carmel A. Pollino. 2012. “Good Practice in Bayesian Network Modelling.” *Environmental Modelling & Software* 37: 134–45. <https://doi.org/10.1016/j.envsoft.2012.03.016>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Kaikkonen2021" class="csl-entry">
+<div id="ref-Kaikkonen2021" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Kaikkonen, Laura, Tuuli Parviainen, Mika Rahikainen, Laura Uusitalo, and
-Annukka Lehikoinen. 2021. “Bayesian Networks in Environmental Risk
-Assessment: A Review.” *Integrated Environmental Assessment and
-Management* 17 (1): 62–78. <https://doi.org/10.1002/ieam.4332>.
+Kaikkonen, Laura, Tuuli Parviainen, Mika Rahikainen, Laura Uusitalo, and Annukka Lehikoinen. 2021. “Bayesian Networks in Environmental Risk Assessment: A Review.” *Integrated Environmental Assessment and Management* 17 (1): 62–78. <https://doi.org/10.1002/ieam.4332>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-Marcot2006" class="csl-entry">
+<div id="ref-Marcot2006" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
 ```
 
-Marcot, Bruce G., J. Douglas Steventon, Glenn D. Sutherland, and Robert
-K. McCann. 2006. “Guidelines for Developing and Updating Bayesian Belief
-Networks Applied to Ecological Modeling and Conservation.” *Canadian
-Journal of Forest Research* 36 (12): 3063–74.
-<https://doi.org/10.1139/x06-135>.
+Marcot, Bruce G., J. Douglas Steventon, Glenn D. Sutherland, and Robert K. McCann. 2006. “Guidelines for Developing and Updating Bayesian Belief Networks Applied to Ecological Modeling and Conservation.” *Canadian Journal of Forest Research* 36 (12): 3063–74. <https://doi.org/10.1139/x06-135>.
 
 ```@raw html
 </div>

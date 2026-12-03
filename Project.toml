@@ -1,6 +1,6 @@
 name = "BayesianNetworks"
 uuid = "47d2e50c-3d9a-425e-96fd-023c794d3c65"
-version = "0.1.0"
+version = "0.1.1"
 authors = ["Simon Frost"]
 
 [deps]

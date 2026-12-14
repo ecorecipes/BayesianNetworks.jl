@@ -426,44 +426,50 @@ the first vignette of `CategoricalBayesianNetworks.jl`.
 ## References
 
 ```@raw html
-<div id="refs" class="references csl-bib-body hanging-indent" style="margin-top: 0.75em;">
+<div id="refs" class="references csl-bib-body hanging-indent">
 ```
 
 ```@raw html
-<div id="ref-ChoJacobs2019" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-ChoJacobs2019" class="csl-entry">
 ```
 
-Cho, Kenta, and Bart Jacobs. 2019. “Disintegration and Bayesian Inversion via String Diagrams.” *Mathematical Structures in Computer Science* 29 (7): 938–71. <https://doi.org/10.1017/S0960129518000488>.
-
-```@raw html
-</div>
-```
-
-```@raw html
-<div id="ref-Fong2012" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
-```
-
-Fong, Brendan. 2012. *Causal Theories: A Categorical Perspective on Bayesian Networks*. <https://arxiv.org/abs/1301.6201>.
+Cho, Kenta, and Bart Jacobs. 2019. “Disintegration and Bayesian
+Inversion via String Diagrams.” *Mathematical Structures in Computer
+Science* 29 (7): 938–71. <https://doi.org/10.1017/S0960129518000488>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-KollerFriedman2009" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-Fong2012" class="csl-entry">
 ```
 
-Koller, Daphne, and Nir Friedman. 2009. *Probabilistic Graphical Models: Principles and Techniques*. MIT Press.
+Fong, Brendan. 2012. *Causal Theories: A Categorical Perspective on
+Bayesian Networks*. <https://arxiv.org/abs/1301.6201>.
 
 ```@raw html
 </div>
 ```
 
 ```@raw html
-<div id="ref-PattersonLynchFairbanks2022" class="csl-entry" style="padding-left: 2em; text-indent: -2em; margin-bottom: 0.75em; overflow-wrap: break-word;">
+<div id="ref-KollerFriedman2009" class="csl-entry">
 ```
 
-Patterson, Evan, Owen Lynch, and James Fairbanks. 2022. “Categorical Data Structures for Technical Computing.” *Compositionality* 4 (5). <https://doi.org/10.32408/compositionality-4-5>.
+Koller, Daphne, and Nir Friedman. 2009. *Probabilistic Graphical Models:
+Principles and Techniques*. MIT Press.
+
+```@raw html
+</div>
+```
+
+```@raw html
+<div id="ref-PattersonLynchFairbanks2022" class="csl-entry">
+```
+
+Patterson, Evan, Owen Lynch, and James Fairbanks. 2022. “Categorical
+Data Structures for Technical Computing.” *Compositionality* 4 (5).
+<https://doi.org/10.32408/compositionality-4-5>.
 
 ```@raw html
 </div>

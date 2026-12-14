@@ -33,7 +33,8 @@ Structural layer (available now):
 - Builders (`bayesnet`, `add_variable!`, `add_state!`, `add_mechanism!`, `add_input!`) and
   inspection (`states`, `parents`, `children`, `mechanism_of`, `inputs`, `roots`, ...).
 - Derived graphs: `variable_graph`, `topological_order`, `is_acyclic`, `moral_graph`
-  (Graphs.jl `SimpleDiGraph` / `SimpleGraph`, with vertex id = variable part id).
+  (Graphs.jl `SimpleDiGraph` / `SimpleGraph`, with vertex id = variable part id), plus
+  graphical independence queries (`ancestors`, `descendants`, `markov_blanket`, `d_separated`).
 - `validate` / `validation_errors` / `isvalid` with typed exceptions for every structural
   check of SPEC §11 (open and closed networks). Every exception the package defines is a
   `BayesNetError` (the Graphviz submodule's two apart), and `AnyBayesNetError` also catches
@@ -59,6 +60,13 @@ Semantic layer:
   (ADR 0014, ADR 0016). The categorical route to the same joint (`to_free_expression`,
   `categorical_joint`, Proposition 1) and the kernel semantics of open networks
   (`interpret`, Propositions 2 and 3) are in `CategoricalBayesianNetworks.jl`.
+- Causal identification, adjustment and counterfactuals (Pearl's 3-rung causal hierarchy):
+  `d_separated` and `markov_blanket`; back-door and front-door criteria and exact adjustment
+  (`satisfies_backdoor`, `find_backdoor_set`, `backdoor_adjustment`, `satisfies_frontdoor`,
+  `find_frontdoor_set`, `frontdoor_adjustment`, raising `CausalIdentificationError` on
+  inadmissible adjustment sets); and `StructuralCausalModel` with abduction–action–prediction
+  (`abduct`, `counterfactual`) and probabilities of causation (`probability_of_necessity`,
+  `probability_of_sufficiency`, `probability_of_necessity_and_sufficiency`).
 - `read_bayesnet` / `write_bayesnet` through BayesianNetworkFormats.jl (Netica, GeNIe,
   HUGIN, BIF, DSC, UAI) and `json_model` with a semantics sidecar.
 - Dynamic networks (SPEC §43): `DynamicBayesNet(initial, transition)` templates with
@@ -331,6 +339,7 @@ presentation_json(m)                        # {"format":"markov-presentation/0.1
 | 3 | [Serialisation, provenance and CatColab export](https://github.com/ecorecipes/BayesianNetworks.jl/blob/main/vignettes/03_serialization_and_provenance/03_serialization_and_provenance.md) | The package's JSON, interchange formats, the free Markov category presentation, CatColab export and the Lean-emitted schema |
 | 4 | [Dynamic networks: templates and unrolling](https://github.com/ecorecipes/BayesianNetworks.jl/blob/main/vignettes/04_dynamic_networks/04_dynamic_networks.md) | Templates for feedback cycles, unrolling as gluing, forward marginals and interventions in one slice |
 | 5 | [Model cards and parameter provenance](https://github.com/ecorecipes/BayesianNetworks.jl/blob/main/vignettes/05_model_cards_and_provenance/05_model_cards_and_provenance.md) | A model card, where the numbers came from, honest validation and the report |
+| 6 | [Causal queries: d-separation, adjustment criteria, and counterfactuals](https://github.com/ecorecipes/BayesianNetworks.jl/blob/main/vignettes/06_causal_queries/06_causal_queries.md) | Graphical d-separation, back-door and front-door adjustment, and Structural Causal Model counterfactuals (PN, PS, PNS) |
 
 Each vignette is also published as a tutorial in the [documentation](https://ecorecipes.github.io/BayesianNetworks.jl/);
 the sources are the `.qmd` files in [`vignettes/`](vignettes/). The wiring-diagram and open-network vignettes are in `CategoricalBayesianNetworks.jl`.

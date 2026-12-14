@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/><meta name="referrer" content="no-referrer"/><title>Causal queries: d-separation, adjustment criteria, and counterfactuals · BayesianNetworks.jl</title><meta name="title" content="Causal queries: d-separation, adjustment criteria, and counterfactuals · BayesianNetworks.jl"/><meta property="og:title" content="Causal queries: d-separation, adjustment criteria, and counterfactuals · BayesianNetworks.jl"/><meta property="twitter:title" content="Causal queries: d-separation, adjustment criteria, and counterfactuals · BayesianNetworks.jl"/><meta name="description" content="Documentation for BayesianNetworks.jl."/><meta property="og:description" content="Documentation for BayesianNetworks.jl."/><meta property="twitter:description" content="Documentation for BayesianNetworks.jl."/><meta property="og:url" content="https://ecorecipes.github.io/BayesianNetworks.jl/tutorials/06_causal_queries/"/><meta property="twitter:url" content="https://ecorecipes.github.io/BayesianNetworks.jl/tutorials/06_causal_queries/"/><link rel="canonical" href="https://ecorecipes.github.io/BayesianNetworks.jl/tutorials/06_causal_queries/"/><script data-outdated-warner src="../../assets/warner.js"></script><link href="https://cdnjs.cloudflare.com/ajax/libs/lato-font/3.0.0/css/lato-font.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/juliamono/0.63.2/juliamono.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/fontawesome.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/solid.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/brands.min.css" rel="stylesheet" type="text/css"/><link href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.8/katex.min.css" rel="stylesheet" type="text/css"/><script>documenterBaseURL="../.."</script><script src="https://cdnjs.cloudflare.com/ajax/libs/require.js/2.3.6/require.min.js" data-main="../../assets/documenter.js"></script><script src="../../search_index.js"></script><script src="../../siteinfo.js"></script><script src="../../../versions.js"></script><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-mocha.css" data-theme-name="catppuccin-mocha"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-macchiato.css" data-theme-name="catppuccin-macchiato"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-frappe.css" data-theme-name="catppuccin-frappe"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/catppuccin-latte.css" data-theme-name="catppuccin-latte"/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-dark.css" data-theme-name="documenter-dark" data-theme-primary-dark/><link class="docs-theme-link" rel="stylesheet" type="text/css" href="../../assets/themes/documenter-light.css" data-theme-name="documenter-light" data-theme-primary/><script src="../../assets/themeswap.js"></script><link href="../../assets/documentercitations/citations-hover.css" rel="stylesheet" type="text/css"/><link href="../../assets/documentercitations/citations.css" rel="stylesheet" type="text/css"/><script src="../../assets/documentercitations/citations-data.js"></script><script src="../../assets/documentercitations/citations-hover.js"></script><script src="../../assets/documentercitations/citations-backlinks.js"></script></head><body><div id="documenter"><nav class="docs-sidebar"><div class="docs-package-name"><span class="docs-autofit"><a href="../../">BayesianNetworks.jl</a></span></div><button class="docs-search-query input is-rounded is-small is-clickable my-2 mx-auto py-1 px-2" id="documenter-search-query">Search docs (Ctrl + /)</button><ul class="docs-menu"><li><a class="tocitem" href="../../">Home</a></li><li><a class="tocitem" href="../../certificates/">Proof certificates</a></li><li><a class="tocitem" href="../../api/">API Reference</a></li><li><a class="tocitem" href="../../references/">References</a></li><li><span class="tocitem">Tutorials</span><ul><li><a class="tocitem" href="../01_bayesian_networks_as_mechanisms/">Bayesian networks as networks of mechanisms</a></li><li><a class="tocitem" href="../02_observation_vs_intervention/">Observation versus intervention</a></li><li><a class="tocitem" href="../03_serialization_and_provenance/">Serialisation, provenance and CatColab export</a></li><li><a class="tocitem" href="../04_dynamic_networks/">Dynamic networks: templates and unrolling</a></li><li><a class="tocitem" href="../05_model_cards_and_provenance/">Model cards and parameter provenance</a></li><li class="is-active"><a class="tocitem" href>Causal queries: d-separation, adjustment criteria, and counterfactuals</a><ul class="internal"><li><a class="tocitem" href="#Overview"><span>Overview</span></a></li><li><a class="tocitem" href="#Setup"><span>Setup</span></a></li><li><a class="tocitem" href="#1.-Graphical-independence-and-d-separation"><span>1. Graphical independence and d-separation</span></a></li><li><a class="tocitem" href="#2.-Back-door-identification-and-adjustment"><span>2. Back-door identification and adjustment</span></a></li><li><a class="tocitem" href="#3.-Front-door-identification-when-confounders-are-unobserved"><span>3. Front-door identification when confounders are unobserved</span></a></li><li><a class="tocitem" href="#4.-Structural-Causal-Models-and-Rung-3-counterfactuals"><span>4. Structural Causal Models and Rung-3 counterfactuals</span></a></li><li><a class="tocitem" href="#References"><span>References</span></a></li></ul></li></ul></li></ul><div class="docs-version-selector field has-addons"><div class="control"><span class="docs-label button is-static is-size-7">Version</span></div><div class="docs-selector control is-expanded"><div class="select is-fullwidth is-size-7"><select id="documenter-version-selector"></select></div></div></div></nav><div class="docs-main"><header class="docs-navbar"><a class="docs-sidebar-button docs-navbar-link fa-solid fa-bars is-hidden-desktop" id="documenter-sidebar-button" href="#"></a><nav class="breadcrumb"><ul class="is-hidden-mobile"><li><a class="is-disabled">Tutorials</a></li><li class="is-active"><a href>Causal queries: d-separation, adjustment criteria, and counterfactuals</a></li></ul><ul class="is-hidden-tablet"><li class="is-active"><a href>Causal queries: d-separation, adjustment criteria, and counterfactuals</a></li></ul></nav><div class="docs-right"><a class="docs-navbar-link" href="https://github.com/ecorecipes/BayesianNetworks.jl" title="View the repository on GitHub"><span class="docs-icon fa-brands"></span><span class="docs-label is-hidden-touch">GitHub</span></a><a class="docs-navbar-link" href="https://github.com/ecorecipes/BayesianNetworks.jl/blob/main/docs/src/tutorials/06_causal_queries.md" title="Edit source on GitHub"><span class="docs-icon fa-solid"></span></a><a class="docs-settings-button docs-navbar-link fa-solid fa-gear" id="documenter-settings-button" href="#" title="Settings"></a><a class="docs-article-toggle-button fa-solid fa-chevron-up" id="documenter-article-toggle-button" href="javascript:;" title="Collapse all docstrings"></a></div></header><article class="content" id="documenter-page"><h1 id="Causal-queries:-d-separation,-adjustment-criteria,-and-counterfactuals"><a class="docs-heading-anchor" href="#Causal-queries:-d-separation,-adjustment-criteria,-and-counterfactuals">Causal queries: d-separation, adjustment criteria, and counterfactuals</a><a id="Causal-queries:-d-separation,-adjustment-criteria,-and-counterfactuals-1"></a><a class="docs-heading-anchor-permalink" href="#Causal-queries:-d-separation,-adjustment-criteria,-and-counterfactuals" title="Permalink"></a></h1><p>Simon Frost</p><ul><li><a href="#overview">Overview</a></li><li><a href="#setup">Setup</a></li><li><a href="#1-graphical-independence-and-d-separation">1. Graphical independence and d-separation</a></li><li><a href="#2-back-door-identification-and-adjustment">2. Back-door identification and adjustment</a></li><li><a href="#3-front-door-identification-when-confounders-are-unobserved">3. Front-door identification when confounders are unobserved</a></li><li><a href="#4-structural-causal-models-and-rung-3-counterfactuals">4. Structural Causal Models and Rung-3 counterfactuals</a></li><li><a href="#references">References</a></li></ul><h2 id="Overview"><a class="docs-heading-anchor" href="#Overview">Overview</a><a id="Overview-1"></a><a class="docs-heading-anchor-permalink" href="#Overview" title="Permalink"></a></h2><p>Vignette 2 showed the difference between conditioning (<code>observe</code>) and intervening (<code>do_intervention</code>). Beyond direct graph surgery, <code>BayesianNetworks.jl</code> implements Pearl’s three-rung causal hierarchy (<a href="#ref-Pearl2009">Pearl 2009</a>):</p><ol><li><strong>Graphical independence (<code>d_separated</code>, <code>markov_blanket</code>,  <code>ancestors</code>, <code>descendants</code>)</strong> — reading conditional independencies  directly from the DAG without computing a joint table;</li><li><strong>Causal identification and adjustment</strong> — checking and applying  Pearl’s <strong>back-door</strong> (<code>satisfies_backdoor</code>, <code>find_backdoor_set</code>,  <code>backdoor_adjustment</code>) and <strong>front-door</strong> (<code>satisfies_frontdoor</code>,  <code>find_frontdoor_set</code>, <code>frontdoor_adjustment</code>) criteria to recover  interventional distributions from observational data;</li><li><strong>Rung-3 counterfactuals (<code>StructuralCausalModel</code>)</strong> —  abduction–action–prediction queries (<code>abduct</code>, <code>counterfactual</code>) and  probabilities of causation (<code>probability_of_necessity</code>,  <code>probability_of_sufficiency</code>,  <code>probability_of_necessity_and_sufficiency</code>).</li></ol><h2 id="Setup"><a class="docs-heading-anchor" href="#Setup">Setup</a><a id="Setup-1"></a><a class="docs-heading-anchor-permalink" href="#Setup" title="Permalink"></a></h2><pre><code class="language-julia hljs">using BayesianNetworks</code></pre><h2 id="1.-Graphical-independence-and-d-separation"><a class="docs-heading-anchor" href="#1.-Graphical-independence-and-d-separation">1. Graphical independence and d-separation</a><a id="1.-Graphical-independence-and-d-separation-1"></a><a class="docs-heading-anchor-permalink" href="#1.-Graphical-independence-and-d-separation" title="Permalink"></a></h2><p>On the reference habitat network (<code>reference_habitat_bn</code>), <code>Climate</code> and <code>Irrigation</code> are independent root causes that meet at the collider <code>SoilMoisture</code>. They are d-separated marginally, become dependent when we condition on <code>SoilMoisture</code> (or its descendant <code>Occupancy</code>), and <code>Climate</code> is d-separated from <code>Occupancy</code> once we condition on the mediating node <code>Vegetation</code>:</p><pre><code class="language-julia hljs">bn = reference_habitat_bn()
+
+(
+    climate_indep_irrigation = d_separated(bn, :Climate, :Irrigation),
+    collider_opens_at_soil = !d_separated(bn, :Climate, :Irrigation, :SoilMoisture),
+    collider_opens_at_descendant = !d_separated(bn, :Climate, :Irrigation, :Occupancy),
+    chain_blocked_by_vegetation = d_separated(bn, :Climate, :Occupancy, :Vegetation),
+    soil_markov_blanket = sort(markov_blanket(bn, :SoilMoisture)),
+)</code></pre><pre><code class="nohighlight hljs">(climate_indep_irrigation = true, collider_opens_at_soil = true, collider_opens_at_descendant = true, chain_blocked_by_vegetation = true, soil_markov_blanket = [:Climate, :GrazingPressure, :Irrigation, :Vegetation])</code></pre><p>Every variable is guaranteed to be d-separated from every non-blanket variable given its <code>markov_blanket</code>:</p><pre><code class="language-julia hljs">all(variable_names(bn)) do v
+    mb = markov_blanket(bn, v)
+    outside = setdiff(variable_names(bn), vcat([v], mb))
+    d_separated(bn, v, outside, mb)
+end</code></pre><pre><code class="nohighlight hljs">true</code></pre><h2 id="2.-Back-door-identification-and-adjustment"><a class="docs-heading-anchor" href="#2.-Back-door-identification-and-adjustment">2. Back-door identification and adjustment</a><a id="2.-Back-door-identification-and-adjustment-1"></a><a class="docs-heading-anchor-permalink" href="#2.-Back-door-identification-and-adjustment" title="Permalink"></a></h2><p>Suppose wetland <code>Rainfall</code> confounds both <code>Grazing</code> management and amphibian <code>Occupancy</code>: <code>Rainfall -&gt; Grazing</code>, <code>Rainfall -&gt; Occupancy</code>, and <code>Grazing -&gt; Occupancy</code>. Comparing observational <code>conditional(m, :Occupancy, :Grazing)</code> against <code>do_intervention</code> shows confounding bias, whereas adjusting for the back-door set <code>[:Rainfall]</code> recovers the exact interventional kernel:</p><pre><code class="language-julia hljs">bd_bn = bayesnet(
+    :Rainfall =&gt; [:dry, :wet],
+    :Grazing =&gt; [:low, :high],
+    :Occupancy =&gt; [:absent, :present];
+    mechanisms = [:Grazing =&gt; :Rainfall, :Occupancy =&gt; (:Grazing, :Rainfall)],
+)
+bd_m = bind_cpt(
+    BayesModel(bd_bn),
+    [
+        :Rainfall =&gt; [0.4, 0.6],
+        :Grazing =&gt; [0.8 0.2; 0.25 0.75],                                     # rows = Rainfall
+        :Occupancy =&gt; reshape([0.9, 0.4, 0.6, 0.1, 0.1, 0.6, 0.4, 0.9], 2, 2, 2),
+    ],
+)
+
+z_bd = find_backdoor_set(bd_bn, :Grazing, :Occupancy)
+k_obs = conditional(bd_m, :Occupancy, :Grazing)
+k_bd = backdoor_adjustment(bd_m, :Grazing, :Occupancy, z_bd)
+p_do_high = marginal(do_intervention(bd_m, :Grazing =&gt; :high), :Occupancy)
+
+(
+    backdoor_set = z_bd,
+    empty_set_valid = satisfies_backdoor(bd_bn, :Grazing, :Occupancy, Symbol[]),
+    obs_present_given_high = round(probability(k_obs, :present, :high); digits = 4),
+    bd_present_do_high = round(probability(k_bd, :present, :high); digits = 4),
+    do_present_do_high = round(probability(p_do_high, :present); digits = 4),
+    exact_match = isapprox(probability(k_bd, :present, :high), probability(p_do_high, :present); atol = 1e-12),
+)</code></pre><pre><code class="nohighlight hljs">(backdoor_set = [:Rainfall], empty_set_valid = false, obs_present_given_high = 0.8547, bd_present_do_high = 0.78, do_present_do_high = 0.78, exact_match = true)</code></pre><p>Notice that the observational association (<code>0.8547</code>) overstates <code>P(Occupancy = present | do(Grazing = high))</code> (<code>0.78</code>) because wetter years increase both grazing and occupancy; <code>backdoor_adjustment</code> removes that confounding bias exactly.</p><h2 id="3.-Front-door-identification-when-confounders-are-unobserved"><a class="docs-heading-anchor" href="#3.-Front-door-identification-when-confounders-are-unobserved">3. Front-door identification when confounders are unobserved</a><a id="3.-Front-door-identification-when-confounders-are-unobserved-1"></a><a class="docs-heading-anchor-permalink" href="#3.-Front-door-identification-when-confounders-are-unobserved" title="Permalink"></a></h2><p>What if an unmeasured habitat factor <code>SoilType</code> confounds both <code>Fire</code> and <code>Invasion</code>, but all causal effect of <code>Fire</code> on <code>Invasion</code> passes through an unconfounded mediator <code>CanopyGap</code> (<code>SoilType -&gt; Fire</code>, <code>SoilType -&gt; Invasion</code>, <code>Fire -&gt; CanopyGap -&gt; Invasion</code>)? Even if <code>SoilType</code> were unobserved, <code>CanopyGap</code> satisfies Pearl’s <strong>front-door criterion</strong>, and <code>frontdoor_adjustment</code> recovers the exact interventional effect:</p><pre><code class="language-julia hljs">fd_bn = bayesnet(
+    :SoilType =&gt; [:poor, :rich],
+    :Fire =&gt; [:none, :burned],
+    :CanopyGap =&gt; [:closed, :open],
+    :Invasion =&gt; [:absent, :invaded];
+    mechanisms = [
+        :Fire =&gt; :SoilType,
+        :CanopyGap =&gt; :Fire,
+        :Invasion =&gt; (:CanopyGap, :SoilType),
+    ],
+)
+
+inv_cpt = zeros(2, 2, 2)  # (CanopyGap, SoilType, Invasion)
+inv_cpt[1, 1, :] = [0.95, 0.05]
+inv_cpt[1, 2, :] = [0.75, 0.25]
+inv_cpt[2, 1, :] = [0.60, 0.40]
+inv_cpt[2, 2, :] = [0.20, 0.80]
+
+fd_m = bind_cpt(
+    BayesModel(fd_bn),
+    [
+        :SoilType =&gt; [0.55, 0.45],
+        :Fire =&gt; [0.85 0.15; 0.20 0.80],
+        :CanopyGap =&gt; [0.90 0.10; 0.15 0.85],
+        :Invasion =&gt; inv_cpt,
+    ],
+)
+
+z_fd = find_frontdoor_set(fd_bn, :Fire, :Invasion)
+k_fd = frontdoor_adjustment(fd_m, :Fire, :Invasion, z_fd)
+p_do_burn = marginal(do_intervention(fd_m, :Fire =&gt; :burned), :Invasion)
+
+(
+    frontdoor_set = z_fd,
+    fd_valid = satisfies_frontdoor(fd_bn, :Fire, :Invasion, :CanopyGap),
+    fd_invaded_do_burned = round(probability(k_fd, :invaded, :burned); digits = 4),
+    do_invaded_do_burned = round(probability(p_do_burn, :invaded); digits = 4),
+    exact_match = isapprox(probability(k_fd, :invaded, :burned), probability(p_do_burn, :invaded); atol = 1e-12),
+)</code></pre><pre><code class="nohighlight hljs">(frontdoor_set = [:CanopyGap], fd_valid = true, fd_invaded_do_burned = 0.514, do_invaded_do_burned = 0.514, exact_match = true)</code></pre><h2 id="4.-Structural-Causal-Models-and-Rung-3-counterfactuals"><a class="docs-heading-anchor" href="#4.-Structural-Causal-Models-and-Rung-3-counterfactuals">4. Structural Causal Models and Rung-3 counterfactuals</a><a id="4.-Structural-Causal-Models-and-Rung-3-counterfactuals-1"></a><a class="docs-heading-anchor-permalink" href="#4.-Structural-Causal-Models-and-Rung-3-counterfactuals" title="Permalink"></a></h2><p>Interventional queries ask <em>“what happens if we act?”</em> Counterfactual queries ask <em>“given what actually happened, what would have happened had we acted differently?”</em> Answering them requires a <code>StructuralCausalModel</code> specifying exogenous noise priors (<code>exogenous_priors</code>) and deterministic structural equations (<code>structural_equations</code>).</p><p>Consider an ecological overdetermination example (structurally isomorphic to Pearl’s firing squad): an upstream <code>Drought</code> triggers both <code>LowFlow</code> and <code>WarmWater</code>, and either stressor alone kills a cold-water stream’s trout population (<code>Collapse</code>), while <code>LowFlow</code> can also occur independently from rare irrigation abstraction (<code>U_Abstract</code>, probability <code>0.05</code>).</p><pre><code class="language-julia hljs">scm_bn = bayesnet(
+    :Drought =&gt; [:normal, :drought],
+    :LowFlow =&gt; [:normal, :low],
+    :WarmWater =&gt; [:cool, :warm],
+    :Collapse =&gt; [:persists, :collapsed];
+    mechanisms = [
+        :LowFlow =&gt; :Drought,
+        :WarmWater =&gt; :Drought,
+        :Collapse =&gt; (:LowFlow, :WarmWater),
+    ],
+)
+
+scm = StructuralCausalModel(
+    scm_bn,
+    Dict(
+        :U_Drought =&gt; ([:no, :yes] =&gt; [0.80, 0.20]),
+        :U_Abstract =&gt; ([:no, :yes] =&gt; [0.95, 0.05]),
+    ),
+    Dict(
+        :Drought =&gt; (u -&gt; u == :yes ? :drought : :normal),
+        :LowFlow =&gt; ((d, ua) -&gt; (d == :drought || ua == :yes) ? :low : :normal),
+        :WarmWater =&gt; (d -&gt; d == :drought ? :warm : :cool),
+        :Collapse =&gt; ((lf, ww) -&gt; (lf == :low || ww == :warm) ? :collapsed : :persists),
+    );
+    exogenous_parents = Dict(
+        :Drought =&gt; [:U_Drought],
+        :LowFlow =&gt; [:U_Abstract],
+        :WarmWater =&gt; Symbol[],
+        :Collapse =&gt; Symbol[],
+    ),
+)
+
+# 1. Abduction: given the trout population collapsed, what is P(U_Drought, U_Abstract)?
+u_post = abduct(scm, :Collapse =&gt; :collapsed)
+
+# 2. Counterfactual: given collapse occurred, would restoring normal flow have saved the trout?
+cf_restore_flow = counterfactual(scm, :Collapse, :LowFlow =&gt; :normal, :Collapse =&gt; :collapsed)
+
+# 3. Counterfactual: given collapse occurred, would preventing drought have saved the trout?
+cf_no_drought = counterfactual(scm, :Collapse, :Drought =&gt; :normal, :Collapse =&gt; :collapsed)
+
+# 4. Probabilities of causation for Drought and LowFlow causing Collapse
+(
+    p_persists_if_flow_restored = round(probability(cf_restore_flow, :persists); digits = 4),
+    p_persists_if_no_drought = round(probability(cf_no_drought, :persists); digits = 4),
+    pn_drought = round(probability_of_necessity(scm, :Drought =&gt; :drought, :Collapse =&gt; :collapsed); digits = 4),
+    ps_drought = round(probability_of_sufficiency(scm, :Drought =&gt; :drought, :Collapse =&gt; :collapsed); digits = 4),
+    pns_drought = round(probability_of_necessity_and_sufficiency(scm, :Drought =&gt; :drought, :Collapse =&gt; :collapsed); digits = 4),
+    pn_lowflow = round(probability_of_necessity(scm, :LowFlow =&gt; :low, :Collapse =&gt; :collapsed); digits = 4),
+    ps_lowflow = round(probability_of_sufficiency(scm, :LowFlow =&gt; :low, :Collapse =&gt; :collapsed); digits = 4),
+)</code></pre><pre><code class="nohighlight hljs">(p_persists_if_flow_restored = 0.1667, p_persists_if_no_drought = 0.7917, pn_drought = 0.95, ps_drought = 1.0, pns_drought = 0.95, pn_lowflow = 0.1667, ps_lowflow = 1.0)</code></pre><p>Because <code>Drought</code> simultaneously triggers <code>WarmWater</code>, restoring <code>LowFlow</code> alone only saves the population in the small fraction of collapses caused by standalone irrigation abstraction (<code>P ≈ 0.1667</code>), whereas <code>Drought</code> is both sufficient (<code>PS = 1.0</code>, always causing collapse when it occurs) and nearly necessary (<code>PN = 0.95</code>, since only <code>5%</code> of drought-free years collapse via standalone abstraction, giving <code>PNS = 0.95</code>).</p><h2 id="References"><a class="docs-heading-anchor" href="#References">References</a><a id="References-1"></a><a class="docs-heading-anchor-permalink" href="#References" title="Permalink"></a></h2><div id="refs" class="references csl-bib-body hanging-indent"><div id="ref-Pearl2009" class="csl-entry"><p>Pearl, Judea. 2009. <em>Causality: Models, Reasoning, and Inference</em>. 2nd ed. Cambridge University Press. <a href="https://doi.org/10.1017/CBO9780511803161">https://doi.org/10.1017/CBO9780511803161</a>.</p></div></div></article><nav class="docs-footer"><a class="docs-footer-prevpage" href="../05_model_cards_and_provenance/">« Model cards and parameter provenance</a><div class="flexbox-break"></div><p class="footer-message">Powered by <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> and the <a href="https://julialang.org/">Julia Programming Language</a>.</p></nav></div><div class="modal" id="documenter-settings"><div class="modal-background"></div><div class="modal-card"><header class="modal-card-head"><p class="modal-card-title">Settings</p><button class="delete"></button></header><section class="modal-card-body"><p><label class="label">Theme</label><div class="select"><select id="documenter-themepicker"><option value="auto">Automatic (OS)</option><option value="documenter-light">documenter-light</option><option value="documenter-dark">documenter-dark</option><option value="catppuccin-latte">catppuccin-latte</option><option value="catppuccin-frappe">catppuccin-frappe</option><option value="catppuccin-macchiato">catppuccin-macchiato</option><option value="catppuccin-mocha">catppuccin-mocha</option></select></div></p><hr/><p>This document was generated with <a href="https://github.com/JuliaDocs/Documenter.jl">Documenter.jl</a> version 1.20.0 on <span class="colophon-date" title="Monday 14 December 2026 05:04">Monday 14 December 2026</span>. Using Julia version 1.13.5.</p></section><footer class="modal-card-foot"></footer></div></div></div></body></html>
